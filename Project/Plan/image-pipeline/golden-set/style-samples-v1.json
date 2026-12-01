@@ -1,0 +1,10 @@
+{
+  "note": "Tier 0 active art styles (Xano artwork_style export, 26/11/2026). sample_image URLs are public Xano files from 2024, and most show characters, so use them only as style-only references. Downloaded at run time by Kyle, never by agents.",
+  "styles": {
+    "1":  {"name": "Coloured pencil sketch", "sample_image_url": "https://api.tomale.ai/vault/DAw-8wjr/MRaTHv0ab-d5hVCBXbiL1ZuOMr4/cxMXfQ../DALL%C2%B7E+2024-11-20+11.26.59+-+A+hand-drawn+image+of+Ozzy+the+Ostrich+and+Leo+the+Lion+standing+under+a+tree+on+the+Savannah%2C+where+they+discover+a+magical+clock+glowing+underneath+.webp"},
+    "5":  {"name": "Anime", "sample_image_url": "https://api.tomale.ai/vault/DAw-8wjr/tgd74ZmruefL0IwNSUcQx5XTpjQ/BcCyNA../DALL%C2%B7E+2024-11-20+11.40.37+-+An+anime-style+image+of+an+Englishman+named+Oliver+training+in+the+art+of+Muay+Thai+in+Chiang+Mai%2C+Thailand.+The+scene+features+Oliver+in+traditional+.webp"},
+    "9":  {"name": "Pastel chalk", "sample_image_url": "https://api.tomale.ai/vault/DAw-8wjr/dUtz9GINuPyap35s87kwV8X6uwE/7vj09w../DALL%C2%B7E+2024-11-20+11.46.10+-+A+pastel+chalk-style+image+of+the+O%27Mickles%2C+a+family+of+Irish+mice%2C+embarking+on+an+adventurous+journey+to+America+during+the+western+expansion.+The+.webp"},
+    "11": {"name": "Blockbuster Animation", "sample_image_url": "https://api.tomale.ai/vault/DAw-8wjr/D2GXKu-zxgKiltaizBBC4UZQoVA/qbE16g../DALL%C2%B7E+2024-11-20+11.54.22+-+An+animated-style+image+inspired+by+Pixar%27s+art+direction%2C+featuring+Juno%2C+a+determined+protagonist%2C+and+her+diverse+team+boarding+a+bright%2C+detailed+.webp"},
+    "12": {"name": "Polygon Art", "sample_image_url": "https://api.tomale.ai/vault/DAw-8wjr/yr5IfqTYzpbvxUb5cQCgzTadr2w/2kda_A../DALL%C2%B7E+2024-11-20+11.57.53+-+A+polygon+art-style+image+of+Billy+the+Koala%2C+an+adventurous+koala%2C+navigating+the+vibrant+South+American+jungle.+The+scene+is+composed+of+angular%2C+ge.webp"}
+  }
+}
