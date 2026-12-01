@@ -173,5 +173,15 @@
   "date": "2026-11-27",
   "milestone": "MI",
   "what": "Gateway contract PR #2 written, reviewed and fixed (D1 and D2 decided, re-check passed); IP-06 eval harness plan fixed and PR opened"
+ },
+ {
+  "date": "2026-12-01",
+  "milestone": "M4",
+  "what": "011 tasks committed and analyzed, then built through T029 and the three sheets (T032 to T034): stores, guided chat shell on X1 to X4, motion kit and S-040 copy"
+ },
+ {
+  "date": "2026-12-01",
+  "milestone": "MI",
+  "what": "IP-06 eval harness tasked, implemented with mocked tests and review fixes applied on PR #3; GCP project, key redaction and Gemini planner schema fixes on PRs #6 and #7"
  }
 ]

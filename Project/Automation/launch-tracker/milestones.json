@@ -84,11 +84,11 @@
   "est_min": 7,
   "est_max": 10,
   "status": "in progress",
-  "progress": 0.25,
-  "actual_days": 1.25,
+  "progress": 0.67,
+  "actual_days": 1.75,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Roadmap now 7–10 days; 011 spec, clarify, plan and 48 tasks done 27/11 (constitution 1.6.4); implementation from T001 next"
+  "note": "Roadmap 7–10 days; 32 of 48 tasks done 01/12 (through T029 and sheets T032–T034); T030 waits for X5–X12 live"
  },
  {
   "order": 8,
@@ -201,11 +201,11 @@
   "est_min": 9,
   "est_max": 9,
   "status": "in progress",
-  "progress": 0.27,
-  "actual_days": 1.25,
+  "progress": 0.35,
+  "actual_days": 1.75,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Session 0 passed 24/11; G0 passed and golden set built 26/11; gateway PR #1 ready to merge, contract PR #2 reviewed (approve and merge), IP-06 plan PR open"
+  "note": "Session 0 24/11, G0 26/11; contract PR #2 reviewed; IP-06 eval harness implemented and review-fixed 01/12 (PRs #3, #6, #7), paid bake-off next (Kyle)"
  },
  {
   "order": 17,

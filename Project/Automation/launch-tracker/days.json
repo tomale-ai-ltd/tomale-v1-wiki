@@ -112,5 +112,11 @@
   "delivered": 1.5,
   "milestones": "M4, MI",
   "headline": "Story creation is fully planned with 48 tasks, and the image gateway contract passed review"
+ },
+ {
+  "date": "2026-12-01",
+  "delivered": 4.3,
+  "milestones": "M4, MI",
+  "headline": "Story creation is taking shape: the guided chat shell, motion kit and three sheets are built, and the eval harness is ready for its first paid run"
  }
 ]
