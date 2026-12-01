@@ -23,3 +23,4 @@ project: tomale-rn-v1
 **Notes:** About $50–150 of credit.
 
 Plan: [[image-pipeline-plan]] · Scope: [[PRD-Image-Pipeline]]
+- **01/12:** OpenAI baseline run complete: **156/156 images, $13.07**, about 20 s per image (`gpt-image-2.6-flare` 1536×1024 auto ≈ 2,459 output tokens ≈ $0.076 each). It finished 13:54. Portraits failed on the first attempt (no GCP project passed to the client), fixed in PRs #4 and #6.
