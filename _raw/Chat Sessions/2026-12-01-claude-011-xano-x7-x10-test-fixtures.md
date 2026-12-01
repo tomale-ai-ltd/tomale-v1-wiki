@@ -22,7 +22,8 @@
 - Snag to log: POST /store_orders accepted a Draft story (should require Done). Orders 182, 183 are test leftovers.
 
 ## Next
-1. test/reset_fixtures drafted and approved 01/12 (uses notifications/create_user_alert; check whether it also sends the parent email). Run it once in Xano: expect drafts_deleted and a new alert_id.
-2. Run reset, then regression runner (1, 3A-NEG, 3, 4, 5, 6, 7).
+1. test/reset_fixtures drafted and approved 01/12 (uses notifications/create_user_alert; check whether it also sends the parent email). Ran 01/12 22:44 after moving story 626 onto the test child profile: {approval 626, completed 648, alert_id 111, drafts_deleted 5}. Done.
+2. Regression runner (1, 3A-NEG, 3, 4, 5, 6, 7) started 01/12 22:47 after the reset; results pending. Then folder 2 on its own (011 changed the pipeline; it's slow and paid, and run after the reset because the reset deletes drafts). Order from now on: reset → regression → folder 2 if the pipeline changed.
+   - 626 was on the parent profile; moved to the test child (d7d69e…) so the reset's child check passes.
 3. X11 phonics, X12 conversation (latest *accepted* idea, not a refused one) + clean-ups.
 4. Postman folder 9 and 5C updates; then Cursor T030 onward.
