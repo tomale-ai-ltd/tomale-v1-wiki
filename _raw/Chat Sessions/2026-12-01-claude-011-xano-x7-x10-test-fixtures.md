@@ -22,7 +22,7 @@
 - Snag to log: POST /store_orders accepted a Draft story (should require Done). Orders 182, 183 are test leftovers.
 
 ## Next
-1. Xano env vars fixture_completed_story_id 648, fixture_approval_story_id 626; paste test/reset_fixtures prompt; review draft.
+1. test/reset_fixtures drafted and approved 01/12 (uses notifications/create_user_alert; check whether it also sends the parent email). Run it once in Xano: expect drafts_deleted and a new alert_id.
 2. Run reset, then regression runner (1, 3A-NEG, 3, 4, 5, 6, 7).
 3. X11 phonics, X12 conversation (latest *accepted* idea, not a refused one) + clean-ups.
 4. Postman folder 9 and 5C updates; then Cursor T030 onward.
