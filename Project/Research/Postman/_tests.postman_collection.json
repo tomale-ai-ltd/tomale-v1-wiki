@@ -16606,11 +16606,11 @@
   "variable": [
     {
       "key": "storyId",
-      "value": ""
+      "value": "662"
     },
     {
       "key": "characterId",
-      "value": ""
+      "value": "569"
     },
     {
       "key": "orderId",
@@ -16618,15 +16618,11 @@
     },
     {
       "key": "checkoutSessionId",
-      "value": ""
-    },
-    {
-      "key": "testProductId",
-      "value": ""
+      "value": "cs_test_b094E7eE2oJaRcdZ2omRZfkwkCRx0RYDZQn3oUw1Zf5KxyrpDb5plrt1QK"
     },
     {
       "key": "shippingOptionId",
-      "value": ""
+      "value": "1"
     },
     {
       "key": "instantStoriesId",
@@ -16634,23 +16630,23 @@
     },
     {
       "key": "orderMessage",
-      "value": ""
+      "value": "Testing from Postman!"
     },
     {
       "key": "shippingName",
-      "value": ""
+      "value": "Postman Test"
     },
     {
       "key": "shippingPhone",
-      "value": ""
+      "value": "07777777777"
     },
     {
       "key": "shippingEmail",
-      "value": ""
+      "value": "kyle+test@tomale.ai"
     },
     {
       "key": "shippingAdd1",
-      "value": ""
+      "value": "12 Test Road"
     },
     {
       "key": "shippingAdd2",
@@ -16658,15 +16654,15 @@
     },
     {
       "key": "shippingTown",
-      "value": ""
+      "value": "Testville"
     },
     {
       "key": "shippingPostcode",
-      "value": ""
+      "value": "SK9 6JA"
     },
     {
       "key": "shippingCountry",
-      "value": ""
+      "value": "GB"
     },
     {
       "key": "authToken_user2",
@@ -16674,15 +16670,15 @@
     },
     {
       "key": "storyTitle",
-      "value": ""
+      "value": "Postman Pip's Big Adventure"
     },
     {
       "key": "storySubtitle",
-      "value": ""
+      "value": "The Neverending Route"
     },
     {
       "key": "storyUserPrompt",
-      "value": ""
+      "value": "Postman Pip is a little dragon postman delivering mail in far far away. One day during his normal route he drives into a portal that sends him into the magical whispering woods, where he has to deliver mail to a whole catalogue of classic fairytale characters! Will he ever make it home?!"
     },
     {
       "key": "themeId",
@@ -16698,7 +16694,7 @@
     },
     {
       "key": "characterName",
-      "value": ""
+      "value": "Postman Pip"
     },
     {
       "key": "characterDescription",
@@ -16706,71 +16702,67 @@
     },
     {
       "key": "bearerToken_user2",
-      "value": ""
+      "value": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiemlwIjoiREVGIn0.15LqIZVTxS2DULrk0RRjZ1TcE9FrHT0wjLQZpyA9dPtoFmH1u97ps-iZIaE8PfC0lC628u7p-9R5fsqX7DLetZfz3bQXD4Hy.tREPj1X1-A4YCrpGiI2MYg.ZF2jmwDEzMa1uRDNxMi8I1acbnmdLj72sM4GKJJtq1PlQMcRsdxVbRHFNANCoThwrq1Wx5Fv88kLYz-yzT3sNS7CL5kdtREY2U26dtDDLHxPuPIVxHBPYalcAqFT2wFSW7sM287nf1HCkt_njES0nORydqoge2rU56ZO27Wrhu4KzI-k2xkesY_jMZVuiaYrWXo8CnUgSve0U6juynoU17weESIlbQuU11FhIehzrWmRoaRtN97khTJYZH7L5GUB.6Pt_prIZGU_3Wr01_OYKeQ4jYGhls4qDJOTmjhFpc6Q"
     },
     {
       "key": "pollAttempts",
-      "value": ""
-    },
-    {
-      "key": "completedStoryId",
-      "value": ""
+      "value": "0"
     },
     {
       "key": "orderAmountTotal",
-      "value": ""
+      "value": "2698"
     },
     {
       "key": "stripeEventId",
-      "value": ""
+      "value": "evt_test_1796160752129_wdtu15"
     },
     {
       "key": "b1Attempts",
-      "value": ""
+      "value": "0"
     },
     {
       "key": "pollOrderId",
-      "value": ""
+      "value": "185"
     },
     {
       "key": "cbStep",
-      "value": ""
+      "value": "0"
     },
     {
       "key": "refundEventPayload",
-      "value": ""
+      "value": "{\"id\":\"evt_test_refund_1796160752906_iz2nmd\",\"object\":\"event\",\"api_version\":\"2023-10-16\",\"created\":1796160752,\"livemode\":false,\"type\":\"refund.updated\",\"data\":{\"object\":{\"id\":\"re_test_186\",\"object\":\"refund\",\"status\":\"failed\",\"amount\":2698,\"currency\":\"gbp\",\"failure_reason\":\"expired_or_canceled_card\",\"payment_intent\":null}}}"
     },
     {
       "key": "refundEventSignature",
-      "value": ""
+      "value": "t=1796160752,v1=a76ed27dbff3e04419c843f0fd12d6745f8158d277a03b94de9986b3e292ccb6"
     },
     {
       "key": "linkStoryId",
-      "value": ""
+      "value": "663"
     },
     {
       "key": "linkCount",
-      "value": ""
+      "value": "1"
     },
     {
       "key": "bearerToken_child",
-      "value": ""
+      "value": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiemlwIjoiREVGIn0.6y8PfJKgNeV7d_XMhq59EFt19MhNY0ggMaf3R_NbLzPrpvUELdHEAVqNP8k1ytTMg4dvzMjXlrb3tXyA6Bj1TeQvLO7XkyrU.OUicIirxtZH3M-f2Hdznfg.zTp5MH992TlvRGAovX25JJbLbmnAnQ6jWX5KWK81R4tmHYEkeZYNmGOj9_GhEuq22o_K9_mOXQu0N_9CWitqL8LtpNJ0VHUDm1MOfIEo8yI01IVvSYaPUGqkU4MHjBbWrKSdYL05FFcy53qEYiAxzJCvlRnaPSBOEKGLH5iNndEITVYLPi8WKxkMLvOR1tMtUMQYccNTDVD9g1kffgBvp3kHx2rB33HY0y0WisAYqb3UcFTLVtwLG3lDwc77KTtr.6-l-6Z41TO1HyDZaPCNpCLb4v6mrTXdNnPAgzwfZ_hA"
     },
     {
       "key": "avatarCharId",
-      "value": ""
+      "value": "531"
     },
     {
       "key": "deletedProfileId",
-      "value": ""
+      "value": "a5ee9017-d688-43af-afaf-40e502d797cf"
     },
     {
       "key": "magicLinkReply",
-      "value": ""
+      "value": "{\"result\":{\"message\":\"If an account exists for that email address, a temporary password has been sent you.\"}}"
     },
     {
       "key": "signupPassword",
-      "value": "Tomale2026test"
+      "secret": true
     },
     {
       "key": "termsVersion",
@@ -16778,34 +16770,46 @@
     },
     {
       "key": "signupEmail",
-      "value": ""
+      "value": "kaburke88+010b-main-1795532176859@gmail.com"
     },
     {
       "key": "signupEmailAlt",
-      "value": ""
+      "value": "kaburke88+010b-emptyversion-1795453340223@gmail.com"
     },
     {
       "key": "signupEmailWeak",
-      "value": ""
+      "value": "kaburke88+010b-weak-1795453340391@gmail.com"
     },
     {
       "key": "bearerToken_signup",
-      "value": ""
+      "value": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiemlwIjoiREVGIn0.Yj7_S06VM3e0rBe2xnwEhlDcuYWyJvBjqmdFiUVahykzrp4gnWnQYbjq2vmEMn1t3V5gSOG181rAm_xrO5nJUQDb3kXCl1-U.fIffw4PXpFFy7MtkQsdYBw.RwlBfjbVgQ4gCEijy9eI-P9PeQR7jTaiGeTqPBKkav42k1rXmstAUxSsz_n6P_hx2TjAXKSka_4zx9zQY_uHgxlbJQdZv012Ma2eF9TPpdOhizkmP82UhEyg5b4yujYnkRcwd5yrZIfOh5cbJ_IAyO1s2s_D8OKXrl7-FKi1r3jFm_I_gKnI5vm0QMWE_ulIkVhzAyDvhjirOK_5ydpZZ_5YF4Zr1WOIsfmM8aPTOPh4np6rjuGigtkllocLObLJ.ugTa7ehrKwfYgEgWg_zBaTD_IHR1gGIvEQAkyXmQdhA"
     },
     {
       "key": "signupUserId",
-      "value": ""
+      "value": "137"
     },
     {
       "key": "signupSessionId",
-      "value": ""
+      "value": "423"
     },
     {
       "key": "surprise",
-      "value": ""
+      "value": "{\"user_prompt\":\"Create a gentle bedtime story featuring Postman Pip and Reuben.\",\"characters_ids\":[569,553],\"theme_id\":2,\"artwork_style_id\":9}"
     },
     {
       "key": "charTestId",
+      "value": "570"
+    },
+    {
+      "key": "completedStoryId",
+      "value": "648"
+    },
+    {
+      "key": "testProductId",
+      "value": "3"
+    },
+    {
+      "key": "shippingOptionid",
       "value": ""
     }
   ]
