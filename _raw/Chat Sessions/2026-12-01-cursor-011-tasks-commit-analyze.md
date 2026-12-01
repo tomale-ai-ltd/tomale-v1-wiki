@@ -20,4 +20,4 @@ feature: 011-story-creation
 - None.
 
 ## Next
-- Implement started: T001 `5a014da`, T002 `s040-copy-pass.md` committed — **stopped for Kyle S-040 approval** before T003. Then continue through X1–X4 shell; stop at T030.
+- Implement through X1–X4 shell done; **stopped at T030** (second API prep). Commits: T001 `5a014da`, T002 `43ee496`, T003–T005 `9c1551d`, T006–T018 `3fc1398`, T019–T022 `aa8d874`, T023–T029 `8374156`. Safe child S-040 paragraph still pending Kyle wording OK.
