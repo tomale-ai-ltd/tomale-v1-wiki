@@ -28,7 +28,7 @@ Each rule has one home. Other agents get a copy of it, or a pointer to it, never
 
 | Copy | Fingerprint at last update | Updated |
 |---|---|---|
-| Xano AGENTS.md | a4b4b5c2a6c5 | 2026-11-13 (PU-2026-11-12-05 applied, pasted by Kyle) |
+| Xano AGENTS.md | e96ad9626286 | 2026-11-27 (PU-2026-11-24-09 applied, pasted by Kyle after the 27/11 §3 edit) |
 | Cursor tomale-api.mdc | 125899618e30 (constitution 1.6.3) | 2026-11-25 (PU-2026-11-24-10 applied; `6c68343`, 010b merged in main `05f27b1`) |
 
 ## Pipeline rule

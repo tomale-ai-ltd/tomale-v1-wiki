@@ -25,3 +25,4 @@ project: tomale-rn-v1
 Plan: [[image-pipeline-plan]] · Scope: [[PRD-Image-Pipeline]]
 
 **Brief:** [[ip-06-cursor-brief]] (27/11), speckit feature 002-eval-harness.
+- **01/12:** spec and plan reviewed by Claude. Five fixes applied (one Vertex judge for all pipelines, planner models and sizes in every pipeline, verbatim Xano templates with a fixture test, per-character judge with portraits and no answer hints, Vertex sources) at `d0da3ac`. PR #3, CI green. Approved for `/speckit.tasks` → `/speckit.implement`.

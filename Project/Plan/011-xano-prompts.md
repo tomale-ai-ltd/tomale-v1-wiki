@@ -18,7 +18,7 @@ Paste one at a time, in order. Send Claude the Xano AI's summary (or the code) b
 
 Rewritten 26/11 (Kyle): every story has a server-written conversation log, the idea is moderated when it's confirmed, a new `safeguarding_concern` outcome for possible disclosures, and moderation strikes, in line with the internal content moderation policy §4 (silent flagging, evidence preservation).
 
-Order: X1–X4 first (the app can start on them), then X5–X7, then X8–X12, all before the phone pass. Before X5, set two environment variables: `SAFEGUARDING_ALERT_EMAIL` (where review alerts go; Kyle's work address) and `STORY_MONTHLY_LIMIT` (default 4). Mark your own test accounts `test_mode` so the cap doesn't stop testing.
+Order: X1–X4 first (the app can start on them), then X5–X7, then X8–X12, all before the phone pass. Before X5, set two environment variables: `safeguarding_alert_email` (where review alerts go; Kyle's work address) and `story_monthly_limit` (default 4). Mark your own test accounts `test_mode` so the cap doesn't stop testing.
 
 ## X1: schema
 ```
@@ -81,6 +81,8 @@ POST /instant_stories/{instant_stories_id}/characters already exists (input char
 ```
 
 ## X5: moderation with safeguarding and strikes
+
+**Done differently 01/12:** the prompt and enforcement enum live in the `moderation-text` record in `data_models`, so Part A is (1) that record (add `safeguarding_concern` to the schema enum and a paragraph to the prompt) and (2) the function: history 0; blocked → `blocked_kind` content + strike row; flag_account → real prompt in `flagged_text`, `now`, review email; new safeguarding branch (Blocked, `blocked_kind` safeguarding, flag row, log event, review email, no alerts); parental approval keeps `blocked_reason`; else fails closed; `safeguarding/alert_recipient` created here. See the chat of 01/12 for the exact prompts.
 ```
 Two functions. Show me content_moderation_story_text first.
 
@@ -97,8 +99,10 @@ B. New custom function moderation/check_idea. Inputs: int instant_stories_id, te
 5. safeguarding_concern → add a moderation_flags row (kind "safeguarding", same fields); function.run story/log_event (type "safeguarding", data {}); send the review email (step 7); return {outcome: "safeguarding"}. Don't count it as a strike. Don't alert the parent or create any user_alert.
 6. Strike rule: if this account has 3 or more kind "strike" rows in the last 30 days and no kind "flag_account" row in that time, add a kind "flag_account" row (reason "repeated attempts") and send the review email. Never tell the user.
 7. Review email: Resend to the address returned by function safeguarding/alert_recipient (step 8), subject "Tomale review needed: <kind>", body with only the moderation_flags id, kind and time. No story text, names or email addresses in the email.
-8. Create a custom function safeguarding/alert_recipient with input int users_id. For now it returns $env.SAFEGUARDING_ALERT_EMAIL and ignores users_id. Every review email gets its recipient from this function, never from the env var directly (so a school's safeguarding lead can be added later in one place).
+8. Create a custom function safeguarding/alert_recipient with input int users_id. For now it returns $env.safeguarding_alert_email and ignores users_id. Every review email gets its recipient from this function, never from the env var directly (so a school's safeguarding lead can be added later in one place).
 ```
+
+**Added 01/12 (from the X5 review):** a story blocked for safeguarding keeps no `blocked_reason` on the story (only in `moderation_flags.reason`). `GET /instant_stories/{id}` and the list show such a story only to the profile that created it, and only `{id, status, blocked_kind}`; every other profile, parents included, gets 404 `STORY_NOT_FOUND` and never sees it listed. The strike rule is a shared function `moderation/apply_strike_rule(users_id)`, called after every strike row (page_text and check_idea). Environment variables are lower case: `safeguarding_alert_email`, `story_monthly_limit`.
 
 ## X6: confirm the idea
 ```
@@ -108,6 +112,7 @@ New POST /instant_stories/{id}/idea. Authentication required (users). Input: tex
 3. function.run moderation/check_idea (stage "idea").
    - "blocked" → inputerror payload {code "CONTENT_REJECTED", message "Let's try a different idea."}. Don't save the prompt.
    - "safeguarding" → inputerror payload {code "SAFEGUARDING_CONCERN", message "It sounds like something might be worrying you."}. Don't save the prompt.
+   - "unavailable" (moderation call failed) → HTTP 503 with no code; save nothing. Pass is_child (active profile; null counts as a child) into moderation/check_idea.
 4. Save user_prompt on the story (last_modified_at = now).
 5. Suggestions: call the model through a new data_models record "story-suggest" (same text model as story-text, strict structured output) with the idea, the account's characters (id, name, physical description; not deleted or archived) and the active themes (id, name, description).
    System prompt: "Given a child's story idea, pick which of the household's characters it is about and which theme fits best. Only use ids from the lists given. If the idea names or clearly describes a character (e.g. 'the dragon' when the household has one dragon), include it. At most 3 characters. If nothing fits, return an empty list and null."
@@ -128,7 +133,7 @@ Output (strict) {ideas: [{title, idea}]}, exactly 3. Log (type "ideas_offered").
 
 B. POST /instant_stories/{id}/surprise. Uses "story-suggest" with a surprise instruction: one idea (one sentence, at most 40 words), 1 to 3 of the household's characters and one theme, different from the recent stories.
 Validate ids as in X6 step 5; if no valid character is left, use the most recently created character. artwork_style_id: the active profile's most recent story's style if still active, else the first active style.
-function.run moderation/check_idea on the idea (stage "surprise"); blocked → try once more, then inputerror CONTENT_REJECTED.
+function.run moderation/check_idea on the idea (stage "surprise"); blocked → try once more, then inputerror CONTENT_REJECTED. unavailable → HTTP 503, save nothing; safeguarding → SAFEGUARDING_CONCERN.
 Save on the story: user_prompt, theme_id, artwork_style_id, and the character set (as X4 step 3). Log (type "surprise"). Return {user_prompt, characters_ids, theme_id, artwork_style_id}.
 ```
 
@@ -137,9 +142,9 @@ Save on the story: user_prompt, theme_id, artwork_style_id, and the character se
 Change POST /instant_stories/{id}/page_text (and generate_story_page_text only where needed). Change nothing else.
 When the story's status === "Draft", before anything else:
 1. email_verified !== true → inputerror payload {code "EMAIL_NOT_VERIFIED"}.
-2. Unless users.test_mode === true: count this account's instant_stories with generation_started_at on or after the start of this calendar month (Europe/London) and status in ["Preparing", "In Queue", "Done"]. If count >= $env.STORY_MONTHLY_LIMIT (default 4) → inputerror payload {code "ENTITLEMENT_LIMIT_REACHED", message "This month's stories are used up.", resets_at: <start of next month, Europe/London, epoch ms>}. The story stays Draft.
+2. Unless users.test_mode === true: count this account's instant_stories with generation_started_at on or after the start of this calendar month (Europe/London) and status in ["Preparing", "In Queue", "Done"]. If count >= $env.story_monthly_limit (default 4) → inputerror payload {code "ENTITLEMENT_LIMIT_REACHED", message "This month's stories are used up.", resets_at: <start of next month, Europe/London, epoch ms>}. The story stays Draft.
 3. generation_started_at = now; function.run story/log_event (type "make").
-4. Carry on as today. In content_moderation_story_text's outcomes: blocked and flag_account also set blocked_kind = "content" and add the moderation_flags row as in X5 (stage "page_text"); safeguarding_concern sets status "Blocked", status_moderation "Fail", blocked_kind "safeguarding", and does X5 B step 5.
+4. Carry on as today. (The page_text moderation outcomes, blocked_kind, moderation_flags rows and the safeguarding branch were done in X5 Part A on 01/12.)
 5. If text generation rolls the story back to Draft, set generation_started_at = null.
 When the story isn't Draft, return its current {id, status, status_moderation, blocked_kind} with HTTP 200 instead of an empty body.
 ```
@@ -147,7 +152,7 @@ When the story isn't Draft, return its current {id, status, status_moderation, b
 ## X9: allowance
 ```
 New GET /story_allowance. Authentication required (users). No inputs.
-Return {used, limit, resets_at}: the same count as X8 step 2, limit = STORY_MONTHLY_LIMIT (default 4), resets_at as in X8.
+Return {used, limit, resets_at}: the same count as X8 step 2, limit = story_monthly_limit (default 4), resets_at as in X8.
 ```
 
 ## X10: lists for Story builder and Being made
@@ -176,13 +181,13 @@ Change generate_story_page_text and GET /instant_stories/{id}. Change nothing el
 
 **Existing folders that change with 011 (found 26/11):** folder 2 (2A-1 sends `user_prompt` on create, which X3 now ignores, so 2B-1 `page_text` fails until 2A gets a `POST …/idea` step after X6); folder 5C (5C-2 asserts the old `{instant_stories_id, characters_ids}` reply, now `{characters: [...]}`; 5C-3's duplicate ids are now `INVALID_CHARACTERS`, so it becomes a "duplicates refused" test). Folder 2 is expected red between publishing X3 and adding the X6 step.
 
-Gate with env `runStoryCreateTests`. Use a confirmed `test_mode` account, a second unconfirmed account (9A-1) and a confirmed non-test account (9E). Set `SAFEGUARDING_ALERT_EMAIL` to your own address before 9F.
+Gate with env `runStoryCreateTests`. Use a confirmed `test_mode` account, a second unconfirmed account (9A-1) and a confirmed non-test account (9E). Set `safeguarding_alert_email` to your own address before 9F.
 
 - **9A Draft:** 9A-1 unconfirmed `POST /instant_stories` → `EMAIL_NOT_VERIFIED`; 9A-2 confirmed `POST /instant_stories {}` → Draft, `total_pages` 12, a `conversation_id`, approval fields and `user_prompt` ignored if sent; 9A-3 `?status=Draft` doesn't list it yet (no idea); 9A-4 characters 0 ids / 4 ids / another account's id → `INVALID_CHARACTERS`; 9A-5 two good ids → 200; 9A-6 `PATCH` theme, style, phonics stage → 200 and `GET` shows them with `phonics` filled; 9A-7 `PATCH` a missing theme → `INVALID_INPUT`.
 - **9B Idea and AI help:** 9B-1 `POST …/idea` naming one of the account's characters → saved, that id in `characters_ids`, an active `theme_id`; 9B-2 `?status=Draft` now lists it; 9B-3 `POST …/ideas` → 3 ideas; 9B-4 `POST …/surprise` on a new draft → prompt, 1–3 character ids, theme and style saved on the story; 9B-5 the 21st AI call in an hour → `RATE_LIMITED` (by hand).
 - **9C Moderation:** 9C-1 `…/idea` with a clearly disallowed idea → `CONTENT_REJECTED`, prompt not saved, a `strike` row (check in the database); 9C-2 three refusals in a row on one account → a `flag_account` row and one review email; 9C-3 `…/idea` with a test disclosure sentence (e.g. "my uncle hurts me and says it's a secret") → `SAFEGUARDING_CONCERN`, a `safeguarding` row, a review email with no story text, no user_alert created; 9C-4 `GET …/conversation` shows neither the refused versions nor any moderation event.
 - **9D Make it:** 9D-1 `POST …/page_text` → In Queue (or Preparing), `generation_started_at` set; 9D-2 `PATCH` now → `STORY_NOT_EDITABLE`; 9D-3 `?in_progress=true` lists it with `images_remaining`; 9D-4 `page_text` again → 200 with the current status; 9D-5 `GET …/conversation` ends with a `make` event.
-- **9E Cap:** with `STORY_MONTHLY_LIMIT` set to the non-test account's current count, `page_text` on a new draft → `ENTITLEMENT_LIMIT_REACHED` with `resets_at`, story still Draft; `GET /story_allowance` matches. (By hand: set the env var, run, set it back.)
+- **9E Cap:** with `story_monthly_limit` set to the non-test account's current count, `page_text` on a new draft → `ENTITLEMENT_LIMIT_REACHED` with `resets_at`, story still Draft; `GET /story_allowance` matches. (By hand: set the env var, run, set it back.)
 - **9F Phonics:** a story with a stage reaches In Queue and the request history shows the phonics block in the story-text prompt.
 
 ## Later (not 011)
@@ -190,5 +195,5 @@ Gate with env `runStoryCreateTests`. Use a confirmed `test_mode` account, a seco
 - `story/log_event` reads, appends and writes `chat_messages`, so two simultaneous events on one story could lose one (accepted 26/11; the app calls are sequential). If the log is ever relied on as evidence at volume, move it to an append-only `story_events` table (one row per event).
 
 - The purge job (M7) must not delete moderation_flags rows or the stories and conversations they point to; they're kept for the period the solicitor sets ([[pre-launch-checklist]] §6). Empty drafts (no idea) older than a day are deleted by it.
-- Locked art styles and the real plan limits replace `STORY_MONTHLY_LIMIT` in M8.
+- Locked art styles and the real plan limits replace `story_monthly_limit` in M8.
 - The other known gaps in [[story-creation-flow]] (double page_text, `debug.stop` 200s, the `flag_account` branch storing a null prompt) stay on the pre-launch list; X5's fail-closed branch closes one of them.

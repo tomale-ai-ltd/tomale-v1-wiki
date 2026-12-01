@@ -153,5 +153,25 @@
   "date": "2026-11-26",
   "milestone": "M4",
   "what": "011 micro-PRD approved with Kyle's scope edits, then reworked for a server-written chat log, idea moderation, a safe message and strikes (Xano X1 to X12)"
+ },
+ {
+  "date": "2026-11-26",
+  "milestone": "MI",
+  "what": "Golden set v1 built (IP-05 done: 12 stories, 144 pages, 24 characters); gateway PR #1 ready with position-aware, fail-closed guard rules and 62 tests"
+ },
+ {
+  "date": "2026-11-26",
+  "milestone": "M4",
+  "what": "011 branch prepared: micro-PRD and boards copied, X1 to X4 API and refusal fixtures in, constitution 1.6.4 lists the new story codes"
+ },
+ {
+  "date": "2026-11-27",
+  "milestone": "M4",
+  "what": "011 specified, clarified, planned and tasked (T001 to T048) on branch 011-story-creation"
+ },
+ {
+  "date": "2026-11-27",
+  "milestone": "MI",
+  "what": "Gateway contract PR #2 written, reviewed and fixed (D1 and D2 decided, re-check passed); IP-06 eval harness plan fixed and PR opened"
  }
 ]

@@ -106,5 +106,11 @@
   "delivered": 1.1,
   "milestones": "MI, M4",
   "headline": "G0 passed 165/165 and the image gateway repo has its foundations; story chat now keeps children safe"
+ },
+ {
+  "date": "2026-11-27",
+  "delivered": 1.5,
+  "milestones": "M4, MI",
+  "headline": "Story creation is fully planned with 48 tasks, and the image gateway contract passed review"
  }
 ]

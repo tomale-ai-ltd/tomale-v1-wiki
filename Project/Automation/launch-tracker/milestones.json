@@ -81,14 +81,14 @@
   "order": 7,
   "id": "M4",
   "milestone": "Story creation (011)",
-  "est_min": 5,
-  "est_max": 8,
+  "est_min": 7,
+  "est_max": 10,
   "status": "in progress",
-  "progress": 0.1,
-  "actual_days": 0.75,
+  "progress": 0.25,
+  "actual_days": 1.25,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Micro-PRD approved 26/11 and reworked for the chat log and safeguarding (PU-2026-11-26-05 proposes +2 days); Xano X1 to X4 next, then specify"
+  "note": "Roadmap now 7–10 days; 011 spec, clarify, plan and 48 tasks done 27/11 (constitution 1.6.4); implementation from T001 next"
  },
  {
   "order": 8,
@@ -201,11 +201,11 @@
   "est_min": 9,
   "est_max": 9,
   "status": "in progress",
-  "progress": 0.15,
-  "actual_days": 0.75,
+  "progress": 0.27,
+  "actual_days": 1.25,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Kyle's ~9 of ~28 effort days (roadmap); Session 0 passed 24/11; GCP set up and G0 passed 26/11; gateway PR #1 (IP-04 PR A) awaiting merge, then PR B"
+  "note": "Session 0 passed 24/11; G0 passed and golden set built 26/11; gateway PR #1 ready to merge, contract PR #2 reviewed (approve and merge), IP-06 plan PR open"
  },
  {
   "order": 17,
