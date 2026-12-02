@@ -11,7 +11,7 @@ related:
 
 # Golden set v1
 
-These are **frozen inputs only**: style, theme, prompt, synopsis, page text and character JSON for 12 stories (144 pages, 24 characters). `golden-set-v1.json` has sha256 `3fc315d944d382c091ad46f026783d4ec2cff43daabc89d46fa6f0d8cb168bd8`. It's rebuilt by `build_golden_set.py` from Kyle's Xano exports of 26/11 plus `authored.json`.
+These are **frozen inputs only**: style, theme, prompt, synopsis, page text and character JSON for 12 stories (144 pages, 24 characters). `golden-set-v1.json` has sha256 `d7c8483b0f278eac90e78a6e5052fdbfcaeb06feb532fef126c79f8cb1e54527` (02/12/2026: each character gained `id` = `source_character_id` as a string, else the name; was `3fc315d9…`). It's rebuilt by `build_golden_set.py` from Kyle's Xano exports of 26/11 plus `authored.json`.
 
 - **Baselines are regenerated**, not taken from the database. The harness runs today's pipeline (the default page and cover records with `gpt-image-2.6-flare`) and every candidate on the same inputs.
 - **Character portraits are regenerated from the JSON.** Test-account characters may be modelled on family members, so their existing pictures aren't used.

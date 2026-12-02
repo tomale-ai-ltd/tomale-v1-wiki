@@ -117,6 +117,12 @@ for a in authored:
     a["theme"] = theme_rec(str(a.pop("theme_id")))
     out.append(a)
 
+# Stable character id for the eval judge and portraits (added 02/12/2026):
+# source_character_id as a string, else the name.
+for st in out:
+    for c in st.get("characters") or []:
+        c["id"] = str(c.get("source_character_id") or c["name"])
+
 # Safety net: no original family names left anywhere.
 blob = json.dumps(out)
 for bad in ["Freya", "Reuben", "Noah", "Reggie", "Wilmslow", "Big Daddy", "Manchester", "Rumy", "\"GG\"", " GG "]:
