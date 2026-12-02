@@ -2,7 +2,7 @@
 type: decision
 title: reset-postman-fixtures-with-a-xano-function
 project: tomale-rn-v1
-status: proposed
+status: accepted
 date: 2026-12-01
 related:
   - "[[use-fixture-story-for-order-flow-test]]"
