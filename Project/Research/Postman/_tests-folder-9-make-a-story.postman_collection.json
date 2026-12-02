@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "ce347f1c-5db2-4fba-b6ec-59b918ed0e2e",
+		"_postman_id": "a75e8295-98bd-4a21-b1a2-865091f32d99",
 		"name": "_tests folder 9 (Make a story) - move into _tests",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
@@ -45,8 +45,10 @@
 											"pm.test(\"9A-0: 200\", () => pm.response.to.have.status(200));",
 											"const l = Array.isArray(j()) ? j() : [];",
 											"pm.test(\"9A-0: at least one character (run folder 2 first if empty)\", () => pm.expect(l.length).to.be.above(0));",
-											"if (l.length) { pm.collectionVariables.set(\"f9CharId\", l[0].id); pm.collectionVariables.set(\"f9CharName\", l[0].name); }",
-											"pm.collectionVariables.set(\"f9CharId2\", l.length > 1 ? l[1].id : l.length ? l[0].id : \"\");",
+											"const byNew = [...l].sort((a, b) => (b.created_at || 0) - (a.created_at || 0));",
+											"if (byNew.length) { pm.collectionVariables.set(\"f9CharId\", byNew[0].id); pm.collectionVariables.set(\"f9CharName\", byNew[0].name); }",
+											"const other = byNew.find(c => c.name !== (byNew[0] || {}).name);",
+											"pm.collectionVariables.set(\"f9CharId2\", other ? other.id : \"\");",
 											"[\"f9StoryId\",\"f9SurpriseStoryId\",\"f9SafeStoryId\",\"f9IdeaText\"].forEach(k => pm.collectionVariables.unset(k));"
 										]
 									}

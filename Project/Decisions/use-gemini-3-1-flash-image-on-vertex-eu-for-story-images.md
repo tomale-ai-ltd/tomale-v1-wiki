@@ -26,6 +26,10 @@ features:
 - The prompt compiler moves to Gemini 3.1 Flash-Lite on `eu`.
 - Nano Banana 2.1 (global only, about half the price) runs as the challenger in the bake-off.
 
+**G1 result (02/12/2026, Kyle):** conditional pass. The chosen setup is `gemini-flash-eu-styled`: each character's master portrait is redrawn once per art style by image-to-image (cached), and pages reference the styled portrait plus the style sample, with style text first in the prompt. See [[IP-07-model-bake-off]].
+- Conditions: an automatic stray-text and extra-limb check before images reach parents ([[IP-09-gateway-and-worker]]); a Pastel chalk prompt tweak, checked in shadow mode ([[IP-11-shadow-mode]]); the style gap of 0.54 is accepted against the 0.5 rule. The ≥ 90% VLM threshold is dropped.
+- Nano Banana 2.1 and Gemini 3 Pro Image weren't run; not needed after this result.
+
 ## Why
 
 It's the only credit-funded managed model with multi-reference character consistency and an EU endpoint, and it's GA with retirement no earlier than 28/05/2027. Imagen, Nova Canvas, Titan and SDXL are gone or deprecated. Google for Startups credits don't cover third-party Model Garden models.

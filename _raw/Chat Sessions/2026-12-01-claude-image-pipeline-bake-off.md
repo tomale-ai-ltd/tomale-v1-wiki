@@ -26,3 +26,10 @@ Feature: image pipeline milestone MI, task [[IP-07-model-bake-off]] (gate G1). G
 - Kyle: decide [[IP-03-replace-text-and-voice-models]] before Session A (TTS ends 6/01, gpt-4o-mini ends 14/01).
 - Claude: IP-08 Terraform brief; IP-09 brief including the stray-text fix.
 - Revoke the `tomale-eval` OpenAI key after the bake-off.
+
+## 02/12 follow-up
+- Kyle rated all 156 cards (gemini-flash-eu vs openai-baseline): consistency 4.94 vs 3.82, style 3.67 vs 4.94, preferred 55%. Notes: OpenAI race-swapped Theo and Ada and showed bleed; Gemini had weaker style, near-identical G06 pages, an invented second grandpa, less emotion.
+- PR #12 `gemini-flash-eu-styled` (style portraits by image-to-image from the master, stronger style prompt, `planner_from` reuses the planner): run $17.57 + $0.10 retry. Judge match 0.726, stray text 11.
+- PR #13 interactive `uv run eval` menu (questionary); asked Cursor to add a separate OpenAI real-money confirm before merging.
+- Re-rated 5 stories (G01, G04, G06, G09, G10): style 4.43 vs 4.97, preferred 65%, 4 of 5 stories. Two extra arms in Gemini images.
+- **Decision (Kyle): G1 conditional pass**, chosen setup gemini-flash-eu-styled; conditions in IP-07 and the Gemini decision note. Parent ratings dropped. Decided against the fair-scoring rework (judge split, second judge) as overkill; the judge limits are noted.
