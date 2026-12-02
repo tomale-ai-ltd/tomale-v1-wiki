@@ -26,9 +26,9 @@ views:
       - status
       - target
     sort:
-      - property: target
-        direction: ASC
       - property: file.name
+        direction: DESC
+      - property: target
         direction: ASC
     columnSize:
       note.title: 677
