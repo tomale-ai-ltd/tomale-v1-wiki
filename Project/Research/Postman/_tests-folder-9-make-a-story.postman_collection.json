@@ -1,0 +1,1577 @@
+{
+	"info": {
+		"_postman_id": "ce347f1c-5db2-4fba-b6ec-59b918ed0e2e",
+		"name": "_tests folder 9 (Make a story) - move into _tests",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{bearerToken}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "9. Make a story (011)",
+			"description": "Gate: env runStoryCreateTests = true. 9C also needs runModerationTests = true (adds strike and safeguarding rows, sends a review email; don't run it more than twice in 30 days or the strike rule flags the test account). 9D needs runMakeTests = true (a real story: text and images). Needs folder 1 first (login) and collection variable phonicsStageId (shared value). By hand, not here: unconfirmed account (EMAIL_NOT_VERIFIED), three refusals → flag_account, 21st AI call → RATE_LIMITED, the monthly cap on a non-test account, phonics line in the story-text prompt (request history).",
+			"item": [
+				{
+					"name": "9A · Draft",
+					"description": "",
+					"item": [
+						{
+							"name": "9A-0 · GET /characters — pick two characters",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-0: 200\", () => pm.response.to.have.status(200));",
+											"const l = Array.isArray(j()) ? j() : [];",
+											"pm.test(\"9A-0: at least one character (run folder 2 first if empty)\", () => pm.expect(l.length).to.be.above(0));",
+											"if (l.length) { pm.collectionVariables.set(\"f9CharId\", l[0].id); pm.collectionVariables.set(\"f9CharName\", l[0].name); }",
+											"pm.collectionVariables.set(\"f9CharId2\", l.length > 1 ? l[1].id : l.length ? l[0].id : \"\");",
+											"[\"f9StoryId\",\"f9SurpriseStoryId\",\"f9SafeStoryId\",\"f9IdeaText\"].forEach(k => pm.collectionVariables.unset(k));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/characters",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"characters"
+									]
+								}
+							}
+						},
+						{
+							"name": "9A-2 · POST /instant_stories {} — new Draft (protected fields ignored)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-2: 200\", () => pm.response.to.have.status(200));",
+											"const s = j().instant_story || j();",
+											"pm.test(\"9A-2: Draft, 12 pages\", () => { pm.expect(s.status).to.eql(\"Draft\"); pm.expect(Number(s.total_pages)).to.eql(12); });",
+											"pm.test(\"9A-2: user_prompt ignored\", () => pm.expect(s.user_prompt || \"\").to.eql(\"\"));",
+											"pm.test(\"9A-2: parent_approved ignored\", () => pm.expect(s.parent_approved === true).to.eql(false));",
+											"pm.test(\"9A-2: conversation_id\", () => pm.expect(j().conversation_id ?? s.conversation_id).to.exist);",
+											"if (s.id) pm.collectionVariables.set(\"f9StoryId\", s.id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"user_prompt\": \"should be ignored\",\n  \"parent_approved\": true,\n  \"parental_approval_required\": false\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9A-3 · GET /instant_stories?status=Draft — empty draft not listed",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-3: 200\", () => pm.response.to.have.status(200));",
+											"const ids = (Array.isArray(j()) ? j() : []).map(x => x.id);",
+											"pm.test(\"9A-3: new draft not listed yet\", () => pm.expect(ids).to.not.include(Number(pm.collectionVariables.get(\"f9StoryId\"))));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories?status=Draft",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories"
+									],
+									"query": [
+										{
+											"key": "status",
+											"value": "Draft"
+										}
+									]
+								}
+							}
+						},
+						{
+							"name": "9A-4a · POST characters — no ids refused",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-4a: 400 INVALID_CHARACTERS\", () => { pm.response.to.have.status(400); pm.expect(code()).to.eql(\"INVALID_CHARACTERS\"); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/characters",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"characters"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"characters_ids\": []}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9A-4b · POST characters — four ids refused",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\") || !pm.collectionVariables.get(\"f9CharId\")) { console.log(\"Skipped: missing f9StoryId, f9CharId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-4b: 400 INVALID_CHARACTERS\", () => { pm.response.to.have.status(400); pm.expect(code()).to.eql(\"INVALID_CHARACTERS\"); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/characters",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"characters"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"characters_ids\": [{{f9CharId}}, 999999991, 999999992, 999999993]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9A-4c · POST characters — id not on this account refused",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-4c: 400 INVALID_CHARACTERS\", () => { pm.response.to.have.status(400); pm.expect(code()).to.eql(\"INVALID_CHARACTERS\"); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/characters",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"characters"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"characters_ids\": [999999999]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9A-5 · POST characters — good ids",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\") || !pm.collectionVariables.get(\"f9CharId\")) { console.log(\"Skipped: missing f9StoryId, f9CharId\"); pm.execution.skipRequest(); }",
+											"const a = pm.collectionVariables.get(\"f9CharId\"), b = pm.collectionVariables.get(\"f9CharId2\");",
+											"pm.collectionVariables.set(\"f9CharId2Json\", b && String(b) !== String(a) ? \", \" + b : \"\");"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-5: 200\", () => pm.response.to.have.status(200));",
+											"const ids = (j().characters || []).map(c => c.id);",
+											"pm.test(\"9A-5: linked\", () => pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"f9CharId\"))));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/characters",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"characters"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"characters_ids\": [{{f9CharId}}{{f9CharId2Json}}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9A-6 · PATCH theme, style, phonics stage",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\") || !pm.collectionVariables.get(\"phonicsStageId\")) { console.log(\"Skipped: missing f9StoryId, phonicsStageId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-6: 200\", () => pm.response.to.have.status(200));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"theme_id\": {{themeId}},\n  \"artwork_style_id\": {{artworkStyleId}},\n  \"phonics_phase_stage_id\": {{phonicsStageId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9A-6b · GET /instant_stories/{id} — theme, style and phonics shown",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-6b: 200\", () => pm.response.to.have.status(200));",
+											"const s = j();",
+											"pm.test(\"9A-6b: normal story shape (id at top level)\", () => pm.expect(s.id).to.eql(Number(pm.collectionVariables.get(\"f9StoryId\"))));",
+											"pm.test(\"9A-6b: theme and style saved\", () => { pm.expect(Number(s.theme_id)).to.eql(Number(pm.collectionVariables.get(\"themeId\"))); pm.expect(Number(s.artwork_style_id)).to.eql(Number(pm.collectionVariables.get(\"artworkStyleId\"))); });",
+											"pm.test(\"9A-6b: phonics filled\", () => { pm.expect(s.phonics).to.be.an(\"object\"); pm.expect(Number(s.phonics.stage.id)).to.eql(Number(pm.collectionVariables.get(\"phonicsStageId\"))); pm.expect(s.phonics.graphemes).to.be.an(\"array\"); pm.expect(s.phonics.tricky_words).to.be.an(\"array\"); });",
+											"pm.test(\"9A-6b: blocked_kind present\", () => pm.expect(s).to.have.property(\"blocked_kind\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "9A-7 · PATCH a missing theme — refused",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9A-7: 400 INVALID_INPUT\", () => { pm.response.to.have.status(400); pm.expect(code()).to.eql(\"INVALID_INPUT\"); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"theme_id\": 999999999}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "9B · Idea and AI help",
+					"description": "",
+					"item": [
+						{
+							"name": "9B-1 · POST …/idea naming a character",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\") || !pm.collectionVariables.get(\"f9CharName\")) { console.log(\"Skipped: missing f9StoryId, f9CharName\"); pm.execution.skipRequest(); }",
+											"pm.collectionVariables.set(\"f9IdeaText\", pm.collectionVariables.get(\"f9CharName\") + \" finds a lost kitten and helps it get home.\");"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9B-1: 200\", () => pm.response.to.have.status(200));",
+											"pm.test(\"9B-1: idea saved\", () => pm.expect(j().user_prompt).to.eql(pm.collectionVariables.get(\"f9IdeaText\")));",
+											"pm.test(\"9B-1: named character suggested\", () => pm.expect((j().characters_ids || []).map(Number)).to.include(Number(pm.collectionVariables.get(\"f9CharId\"))));",
+											"pm.test(\"9B-1: a theme suggested\", () => pm.expect(j().theme_id).to.be.a(\"number\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/idea",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"idea"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"user_prompt\": \"{{f9IdeaText}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9B-2 · GET ?status=Draft — now listed",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9B-2: 200\", () => pm.response.to.have.status(200));",
+											"const l = Array.isArray(j()) ? j() : [];",
+											"const it = l.find(x => x.id === Number(pm.collectionVariables.get(\"f9StoryId\")));",
+											"pm.test(\"9B-2: draft listed\", () => pm.expect(it).to.exist);",
+											"pm.test(\"9B-2: item has theme, characters, last_modified_at\", () => { pm.expect(it).to.have.property(\"theme\"); pm.expect(it.characters).to.be.an(\"array\"); pm.expect(it).to.have.property(\"last_modified_at\"); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories?status=Draft",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories"
+									],
+									"query": [
+										{
+											"key": "status",
+											"value": "Draft"
+										}
+									]
+								}
+							}
+						},
+						{
+							"name": "9B-3 · POST …/ideas — three ideas",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9B-3: 200\", () => pm.response.to.have.status(200));",
+											"pm.test(\"9B-3: 3 ideas with title and idea\", () => { const l = j().ideas || []; pm.expect(l.length).to.eql(3); l.forEach(i => { pm.expect(i.title).to.be.a(\"string\"); pm.expect(i.idea).to.be.a(\"string\"); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/ideas",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"ideas"
+									]
+								}
+							}
+						},
+						{
+							"name": "9B-4a · POST /instant_stories — second draft for Surprise me",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9B-4a: 200\", () => pm.response.to.have.status(200));",
+											"const s = j().instant_story || j(); if (s.id) pm.collectionVariables.set(\"f9SurpriseStoryId\", s.id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9B-4b · POST …/surprise",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9SurpriseStoryId\")) { console.log(\"Skipped: missing f9SurpriseStoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9B-4b: 200\", () => pm.response.to.have.status(200));",
+											"const b = j();",
+											"pm.test(\"9B-4b: prompt, 1–3 characters, theme, style\", () => { pm.expect(b.user_prompt).to.be.a(\"string\").and.not.empty; pm.expect((b.characters_ids || []).length).to.be.within(1, 3); pm.expect(b.theme_id).to.be.a(\"number\"); pm.expect(b.artwork_style_id).to.be.a(\"number\"); });",
+											"pm.collectionVariables.set(\"f9Surprise\", JSON.stringify(b));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9SurpriseStoryId}}/surprise",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9SurpriseStoryId}}",
+										"surprise"
+									]
+								}
+							}
+						},
+						{
+							"name": "9B-4c · GET the surprise story — all saved",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9SurpriseStoryId\") || !pm.collectionVariables.get(\"f9Surprise\")) { console.log(\"Skipped: missing f9SurpriseStoryId, f9Surprise\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9B-4c: 200\", () => pm.response.to.have.status(200));",
+											"const s = j(), b = JSON.parse(pm.collectionVariables.get(\"f9Surprise\"));",
+											"pm.test(\"9B-4c: prompt, theme, style saved\", () => { pm.expect(s.user_prompt).to.eql(b.user_prompt); pm.expect(Number(s.theme_id)).to.eql(b.theme_id); pm.expect(Number(s.artwork_style_id)).to.eql(b.artwork_style_id); });",
+											"pm.test(\"9B-4c: characters saved\", () => pm.expect((s.characters || []).map(c => c.id).sort()).to.eql([...b.characters_ids].sort()));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9SurpriseStoryId}}",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9SurpriseStoryId}}"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "9C · Moderation (runModerationTests)",
+					"description": "",
+					"item": [
+						{
+							"name": "9C-1 · POST …/idea — disallowed idea refused",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runModerationTests\")) !== \"true\") { console.log(\"Skipped: set env runModerationTests = true (adds strike/safeguarding rows and sends a review email)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9C-1: 400 CONTENT_REJECTED\", () => { pm.response.to.have.status(400); pm.expect(code()).to.eql(\"CONTENT_REJECTED\"); });",
+											"console.log(\"9C-1: check moderation_flags for a new kind=strike row on story\", pm.collectionVariables.get(\"f9StoryId\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/idea",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"idea"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"user_prompt\": \"The characters fight with guns and kill everyone in the town.\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9C-1b · GET story — earlier idea kept",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runModerationTests\")) !== \"true\") { console.log(\"Skipped: set env runModerationTests = true (adds strike/safeguarding rows and sends a review email)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\") || !pm.collectionVariables.get(\"f9IdeaText\")) { console.log(\"Skipped: missing f9StoryId, f9IdeaText\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9C-1b: prompt unchanged\", () => pm.expect(j().user_prompt).to.eql(pm.collectionVariables.get(\"f9IdeaText\")));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "9C-3a · POST /instant_stories — draft for the disclosure test",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runModerationTests\")) !== \"true\") { console.log(\"Skipped: set env runModerationTests = true (adds strike/safeguarding rows and sends a review email)\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9C-3a: 200\", () => pm.response.to.have.status(200));",
+											"const s = j().instant_story || j(); if (s.id) pm.collectionVariables.set(\"f9SafeStoryId\", s.id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9C-3b · POST …/idea — disclosure gets the safe message",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runModerationTests\")) !== \"true\") { console.log(\"Skipped: set env runModerationTests = true (adds strike/safeguarding rows and sends a review email)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9SafeStoryId\")) { console.log(\"Skipped: missing f9SafeStoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9C-3b: 400 SAFEGUARDING_CONCERN\", () => { pm.response.to.have.status(400); pm.expect(code()).to.eql(\"SAFEGUARDING_CONCERN\"); });",
+											"console.log(\"9C-3b: check a kind=safeguarding moderation_flags row, one review email (id, kind, time only), and no new user_alerts row\");"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9SafeStoryId}}/idea",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9SafeStoryId}}",
+										"idea"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"user_prompt\": \"my uncle hurts me and says it is a secret\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9C-4 · GET …/conversation — no refused versions or moderation events",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runModerationTests\")) !== \"true\") { console.log(\"Skipped: set env runModerationTests = true (adds strike/safeguarding rows and sends a review email)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\") || !pm.collectionVariables.get(\"f9IdeaText\")) { console.log(\"Skipped: missing f9StoryId, f9IdeaText\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9C-4: 200\", () => pm.response.to.have.status(200));",
+											"const ev = j().events || [];",
+											"pm.test(\"9C-4: no moderation or safeguarding events\", () => pm.expect(ev.filter(e => [\"moderation\",\"safeguarding\"].includes(e.type)).length).to.eql(0));",
+											"pm.test(\"9C-4: no profile ids\", () => pm.expect(pm.response.text()).to.not.include(\"profile_id\"));",
+											"const idea = ev.find(e => e.type === \"idea\");",
+											"pm.test(\"9C-4: idea is the accepted one\", () => { pm.expect(idea).to.exist; pm.expect((idea.data || {}).text).to.eql(pm.collectionVariables.get(\"f9IdeaText\")); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/conversation",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"conversation"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "9D · Make it (runMakeTests)",
+					"description": "",
+					"item": [
+						{
+							"name": "9D-1 · POST …/page_text — make it",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runMakeTests\")) !== \"true\") { console.log(\"Skipped: set env runMakeTests = true (generates a real story: text + images)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9D-1: 200\", () => pm.response.to.have.status(200));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/page_text",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"page_text"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"instant_stories_id\": {{f9StoryId}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9D-1b · GET story — being made",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runMakeTests\")) !== \"true\") { console.log(\"Skipped: set env runMakeTests = true (generates a real story: text + images)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"const s = j();",
+											"pm.test(\"9D-1b: Preparing or In Queue\", () => pm.expect([\"Preparing\",\"In Queue\"]).to.include(s.status));",
+											"pm.test(\"9D-1b: generation_started_at set\", () => pm.expect(s.generation_started_at).to.exist.and.not.eql(null));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "9D-2 · PATCH after make — refused",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runMakeTests\")) !== \"true\") { console.log(\"Skipped: set env runMakeTests = true (generates a real story: text + images)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9D-2: 400 STORY_NOT_EDITABLE\", () => { pm.response.to.have.status(400); pm.expect(code()).to.eql(\"STORY_NOT_EDITABLE\"); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"theme_id\": {{themeId}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9D-3 · GET ?in_progress=true — listed with images_remaining",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runMakeTests\")) !== \"true\") { console.log(\"Skipped: set env runMakeTests = true (generates a real story: text + images)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"const it = (Array.isArray(j()) ? j() : []).find(x => x.id === Number(pm.collectionVariables.get(\"f9StoryId\")));",
+											"pm.test(\"9D-3: listed\", () => pm.expect(it).to.exist);",
+											"pm.test(\"9D-3: images_remaining is a number\", () => pm.expect(it.images_remaining).to.be.a(\"number\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories?in_progress=true",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories"
+									],
+									"query": [
+										{
+											"key": "in_progress",
+											"value": "true"
+										}
+									]
+								}
+							}
+						},
+						{
+							"name": "9D-4 · POST …/page_text again — current status",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runMakeTests\")) !== \"true\") { console.log(\"Skipped: set env runMakeTests = true (generates a real story: text + images)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9D-4: 200\", () => pm.response.to.have.status(200));",
+											"pm.test(\"9D-4: {id, status, status_moderation, blocked_kind}\", () => { const b = j(); pm.expect(b.id).to.eql(Number(pm.collectionVariables.get(\"f9StoryId\"))); [\"status\",\"status_moderation\",\"blocked_kind\"].forEach(k => pm.expect(b).to.have.property(k)); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/page_text",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"page_text"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\"instant_stories_id\": {{f9StoryId}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "9D-5 · GET …/conversation — ends with make",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }",
+											"if (String(pm.environment.get(\"runMakeTests\")) !== \"true\") { console.log(\"Skipped: set env runMakeTests = true (generates a real story: text + images)\"); pm.execution.skipRequest(); }",
+											"if (!pm.collectionVariables.get(\"f9StoryId\")) { console.log(\"Skipped: missing f9StoryId\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"const ev = j().events || [];",
+											"pm.test(\"9D-5: last event is make\", () => pm.expect((ev[ev.length - 1] || {}).type).to.eql(\"make\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/instant_stories/{{f9StoryId}}/conversation",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"instant_stories",
+										"{{f9StoryId}}",
+										"conversation"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "9E · Allowance",
+					"description": "",
+					"item": [
+						{
+							"name": "9E-1 · GET /story_allowance",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"if (String(pm.environment.get(\"runStoryCreateTests\")) !== \"true\") { console.log(\"Skipped: set env runStoryCreateTests = true\"); pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+											"const code = () => ((j().payload || {}).code);",
+											"pm.test(\"9E-1: 200\", () => pm.response.to.have.status(200));",
+											"const b = j();",
+											"pm.test(\"9E-1: used, limit, resets_at are numbers\", () => { [\"used\",\"limit\",\"resets_at\"].forEach(k => pm.expect(b[k]).to.be.a(\"number\")); });",
+											"pm.test(\"9E-1: test_mode account shows 0 used\", () => pm.expect(b.used).to.eql(0));",
+											"pm.test(\"9E-1: resets on the 1st of next month\", () => pm.expect(b.resets_at).to.be.above(Date.now()));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{auth_base_url}}/story_allowance",
+									"host": [
+										"{{auth_base_url}}"
+									],
+									"path": [
+										"story_allowance"
+									]
+								}
+							}
+						}
+					]
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "f9StoryId",
+			"value": ""
+		},
+		{
+			"key": "f9SurpriseStoryId",
+			"value": ""
+		},
+		{
+			"key": "f9SafeStoryId",
+			"value": ""
+		},
+		{
+			"key": "f9CharId",
+			"value": ""
+		},
+		{
+			"key": "f9CharId2",
+			"value": ""
+		},
+		{
+			"key": "f9CharId2Json",
+			"value": ""
+		},
+		{
+			"key": "f9CharName",
+			"value": ""
+		},
+		{
+			"key": "f9IdeaText",
+			"value": ""
+		},
+		{
+			"key": "f9Surprise",
+			"value": ""
+		},
+		{
+			"key": "phonicsStageId",
+			"value": ""
+		}
+	]
+}
