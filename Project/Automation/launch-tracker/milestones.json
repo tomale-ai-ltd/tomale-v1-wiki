@@ -72,7 +72,7 @@
   "est_max": 3,
   "status": "done",
   "progress": 1,
-  "actual_days": 0.25,
+  "actual_days": 0.2,
   "finished": "2026-11-24",
   "estimate_assumed": false,
   "note": "010b merged 24/11 (main 05f27b1) after the phone pass and bug round; the two earlier 24/11 worklog rows logged under M7 are this work"
@@ -84,11 +84,11 @@
   "est_min": 7,
   "est_max": 10,
   "status": "in progress",
-  "progress": 0.67,
-  "actual_days": 1.75,
+  "progress": 0.98,
+  "actual_days": 2.2,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Roadmap 7–10 days; 32 of 48 tasks done 01/12; Xano X7–X10 live 01/12; T030 waits for X11–X12"
+  "note": "Roadmap 7–10 days; 47 of 48 tasks done 03/12 (T030–T047 live wiring, snags S-045–S-052 fixed); T048 phone pass is Kyle's"
  },
  {
   "order": 8,
@@ -150,7 +150,7 @@
   "est_max": 4,
   "status": "not started",
   "progress": 0,
-  "actual_days": 0.25,
+  "actual_days": 0.4,
   "finished": null,
   "estimate_assumed": false,
   "note": "010b moved to M3a in the roadmap; settings, onboarding walkthrough, alerts, account closing and sign out of all devices to come"
@@ -201,11 +201,11 @@
   "est_min": 9,
   "est_max": 9,
   "status": "in progress",
-  "progress": 0.43,
-  "actual_days": 2.75,
+  "progress": 0.46,
+  "actual_days": 3.2,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Session 0 24/11, G0 26/11; eval harness 01/12 (PRs #3–#11); G1 conditional pass 02/12 with gemini-flash-eu-styled; IP-08 Terraform and IP-09 gateway next"
+  "note": "G0 26/11; G1 conditional pass 02/12 (gemini-flash-eu-styled); early slice (Terraform, gateway skeleton, /v1/tts) planned and tasked as speckit 003 on 03/12"
  },
  {
   "order": 17,

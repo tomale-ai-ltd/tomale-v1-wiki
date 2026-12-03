@@ -198,5 +198,15 @@
   "date": "2026-12-02",
   "milestone": "MI",
   "what": "Kyle's blind ratings, styled Gemini pipeline (PR #12) and eval menu (PR #13); G1 passed conditionally with gemini-flash-eu-styled"
+ },
+ {
+  "date": "2026-12-03",
+  "milestone": "M4",
+  "what": "011 live X5 to X12 wiring built through T047 (37/37 suites green), phone-pass snags S-045 to S-052 and a chat-open crash fixed; only Kyle's phone pass T048 left"
+ },
+ {
+  "date": "2026-12-03",
+  "milestone": "MI",
+  "what": "Early gateway slice (Terraform dev and prod, gateway skeleton, HMAC, /v1/tts) specified, clarified, planned and tasked as speckit 003 (38 tasks)"
  }
 ]
