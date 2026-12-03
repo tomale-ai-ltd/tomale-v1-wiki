@@ -4,8 +4,8 @@ id: ip-08-09-early-slice
 title: "Early slice: GCP Terraform (dev + prod), gateway skeleton, /v1/tts"
 project: tomale-rn-v1
 date: 2026-12-03
-status: draft
-for: "Cursor, speckit feature 003 in tomale-image-gateway"
+status: accepted
+for: Cursor, speckit feature 003 in tomale-image-gateway
 related:
   - "[[read-stories-aloud-with-google-tts-through-the-gateway]]"
   - "[[IP-03-replace-text-and-voice-models]]"
