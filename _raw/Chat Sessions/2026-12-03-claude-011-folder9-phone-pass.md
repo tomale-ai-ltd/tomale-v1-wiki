@@ -13,3 +13,8 @@
 2. 4-line moderation check in Postman (9A-2 then 9C-1 with each body); delete the guns strike row.
 3. PR prompt for Cursor, merge, back to main.
 4. Close-out: CURRENT, roadmap M4, snags statuses, PUs to approve (PU-2026-12-02-01, PU-2026-12-03-03; PU-24-09, PU-24-12 outstanding), RS items for the merge, test-suite last run.
+
+## Late 03/12
+- Pass 3: steps 1–15 and 33–35 pass; Make my story failed. Real cause (from Metro `[011]` logs): the app posted page_text with no body; Xano requires `{"instant_stories_id": id}` (id is also in the path). Cursor fixing; the S-061 race fix (dd9564b) still stands. S-062 phonics picker e0c69a0, S-063 polish aed1e5c.
+- RS-2026-12-03-01 (proposed): typed client for every request + request-contract test + rule.
+- Kyle: documentation refresh in the morning (big slice).
