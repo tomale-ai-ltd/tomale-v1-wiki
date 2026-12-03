@@ -183,5 +183,20 @@
   "date": "2026-12-01",
   "milestone": "MI",
   "what": "IP-06 eval harness tasked, implemented with mocked tests and review fixes applied on PR #3; GCP project, key redaction and Gemini planner schema fixes on PRs #6 and #7"
+ },
+ {
+  "date": "2026-12-01",
+  "milestone": "M4",
+  "what": "011 Xano X7 to X10 published (ideas, surprise, page_text monthly cap, story allowance, instant stories) and Postman fixtures reset by a new Xano function"
+ },
+ {
+  "date": "2026-12-01",
+  "milestone": "MI",
+  "what": "IP-07 paid Gemini run ($17.89), judge and blind rating page rebuilt (PRs #8 to #11); Gemini matched references 73% vs OpenAI 27%"
+ },
+ {
+  "date": "2026-12-02",
+  "milestone": "MI",
+  "what": "Kyle's blind ratings, styled Gemini pipeline (PR #12) and eval menu (PR #13); G1 passed conditionally with gemini-flash-eu-styled"
  }
 ]

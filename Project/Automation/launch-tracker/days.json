@@ -118,5 +118,11 @@
   "delivered": 4.3,
   "milestones": "M4, MI",
   "headline": "Story creation is taking shape: the guided chat shell, motion kit and three sheets are built, and the eval harness is ready for its first paid run"
+ },
+ {
+  "date": "2026-12-02",
+  "delivered": 0.4,
+  "milestones": "MI",
+  "headline": "G1 passed: Gemini with style-matched portraits beat OpenAI on character consistency and is now the chosen image setup"
  }
 ]
