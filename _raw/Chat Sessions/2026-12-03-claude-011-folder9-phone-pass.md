@@ -1,0 +1,15 @@
+# 2026-12-03 Claude: 011 X11–X12, folder 9, phone passes
+
+## Done
+- X11 phonics (prompt line uses graphemes up to stage + this stage's tricky words; GET story phonics block), X12 conversation GET + clean-ups, all published.
+- Folder 9 (28 requests, `Project/Research/Postman/_tests-folder-9-make-a-story.postman_collection.json`) green; full regression 394/394. Switches: runStoryCreateTests (on), runModerationTests and runMakeTests (off; 9C at most twice in 30 days). phonicsStageId = 10.
+- Backend bugs found by folder 9 and the phone passes, fixed: categories_triggered enum typo (now text list), chat_messages role "system", strike-rule timestamp maths (+ admin_purge_stuck_stories), moderation prompt output mapping, conversation endpoint missing-key crash, list crash on drafts with no theme, make logged before setup check (S-043), Draft orders (S-041), log_event content (S-044), safeguarding backstop on self_harm / abuse_or_exploitation / child_safety_csam (S-054), Draft list user_prompt (S-053), character story counts Done only (S-060).
+- moderation-text model switched gpt-4o-mini → gpt-5.4-mini (Kyle, 03/12); 4-line Postman check still to run (cake = 200; guns = CONTENT_REJECTED; two disclosures = SAFEGUARDING_CONCERN).
+- Cursor: T030–T047, then fix rounds S-045–S-052, infinite-loop fix 715fbf9, S-055–S-059, copy.md wording 4c37673. All on 011-story-creation, not pushed.
+- Copy rule: copy.md (S-040) wins over spec.md wording.
+
+## Next (04/12)
+1. Phone pass from A1 (revised list in chat 03/12). Snag → fix rounds until clean.
+2. 4-line moderation check in Postman (9A-2 then 9C-1 with each body); delete the guns strike row.
+3. PR prompt for Cursor, merge, back to main.
+4. Close-out: CURRENT, roadmap M4, snags statuses, PUs to approve (PU-2026-12-02-01, PU-2026-12-03-03; PU-24-09, PU-24-12 outstanding), RS items for the merge, test-suite last run.
