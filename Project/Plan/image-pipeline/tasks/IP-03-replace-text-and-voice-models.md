@@ -24,3 +24,4 @@ project: tomale-rn-v1
 Plan: [[image-pipeline-plan]] · Scope: [[PRD-Image-Pipeline]]
 - **03/12:** OpenAI's TTS replacement `gpt-realtime-2.1-mini` isn't supported on `/v1/audio/speech` (Postman: "Invalid URL"; the speech guide says to use the Realtime API). Decision [[read-stories-aloud-with-google-tts-through-the-gateway]]: read-aloud → Google TTS (Chirp 3 HD en-GB, `eu`) via a gateway `/tts` endpoint, live before 06/01; text → `gpt-6-luna` in Xano. Next: Postman Test B (gpt-6-luna structured output), then the IP-08/IP-09 early-slice brief.
 
+- **03/12:** Test B passed (`gpt-6-luna` structured output; `reasoning_effort: "none"` gives 0 reasoning tokens and 1.88 s vs 3.65 s, so `none` is the default in model_settings, with `low` only if red-team results drop). Voice chosen by Kyle: **`en-GB-Chirp3-HD-Autonoe`** (female), MP3, 44,100 Hz, speed 0.9, volume gain -5 dB.
