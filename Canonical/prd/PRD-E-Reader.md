@@ -3,9 +3,9 @@ type: prd
 title: PRD-E-Reader
 project: tomale-rn-v1
 status: current
-version: 2.0
+version: 2.1
 date: 2026-04-14
-last_verified: 2026-10-29
+last_verified: 2026-12-04
 owner: vault
 features:
   - F-bookshelf
@@ -81,14 +81,14 @@ The current story view (6.2.1.1) is a static text/image display. For V1, we will
 - `DELETE /instant_stories/{id}` → soft delete (parent or owner).
 
 ## 5a. Backend prep (from the generated [[Repos/tomale-rn-test/memory/data-model|data-model]] and the live code)
-**Live:** story list and detail endpoints; `ai_pipeline/create_tts_audio`, a prototype that calls OpenAI `gpt-4o-mini-tts` (voice "fable") and uploads the MP3 to a Google Cloud Storage bucket.
+**Live:** story list and detail endpoints; the image gateway's `POST /v1/tts` (live in dev and prod 04/12): Google Cloud TTS Chirp 3 HD, `en-GB-Chirp3-HD-Autonoe` by default (an allowlist of en-GB Chirp 3 HD voices), `eu` endpoint, MP3 at 44.1 kHz, rate 0.9, -5 dB, HMAC-signed by Xano, up to 4,500 bytes of text per call. `ai_pipeline/create_tts_audio` is an unused prototype to delete.
 
 **To build:**
 1. **`instant_story_pages.audio`** (file field).
-2. **Narration jobs:** after the page text passes moderation, queue one narration job per page (a new `page-audio` job type on the existing job queue, so retries and logging come free). The executor calls TTS and saves the file to the page (not Google Drive). Narration is ready by the time the story is.
-3. **`data_models` record** of type `page-audio`: voice, model and speaking instructions (warm, slow, child-friendly), so the voice can change without code.
+2. **Narration jobs:** after the page text passes moderation, queue one narration job per page (a new `page-audio` job type on the existing job queue, so retries and logging come free). The executor calls the gateway's `/v1/tts` and saves the returned MP3 to the page (not Google Drive). Narration is ready by the time the story is.
+3. **`data_models` record** of type `page-audio`: the voice (sent as `voice`, allowlisted by the gateway) and any settings the gateway allows, so the voice can change without code; speaking style comes from the voice, rate and volume (Chirp reads the text verbatim, no instructions).
 4. **Detail projection** includes `audio` per page.
-5. **Costs** recorded in `token_usage` like other AI calls; narration counts within the story's generation (no separate limit).
+5. **Costs** recorded in `token_usage` like other AI calls, from the `X-Tomale-Characters` and `X-Tomale-Cost-Usd` response headers; narration counts within the story's generation (no separate limit).
 6. **Backfill:** a manual function to narrate existing finished stories.
 7. **Postman `_tests`:** story detail returns audio for every page once Done.
 

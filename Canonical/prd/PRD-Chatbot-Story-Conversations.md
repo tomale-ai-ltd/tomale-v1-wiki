@@ -3,9 +3,9 @@ type: prd
 title: PRD-Chatbot-Story-Conversations
 project: tomale-rn-v1
 status: current
-version: 2.1
+version: 3.0
 date: 2026-04-14
-last_verified: 2026-11-26
+last_verified: 2026-12-04
 owner: vault
 features:
   - F-story-chatbot
@@ -18,14 +18,16 @@ related:
 
 # 📘 PRD: Chatbot-Driven Story Creation
 
+> **Changes in 3.0 (04/12/2026, after 011 merged):** V1 is built (speckit 011, PR #41). This PRD keeps product intent only; endpoints and shapes are in `specs/011-story-creation/` and `api/openapi/xano.yaml` in the app repo, flow and moderation rules in [[story-creation-flow]], child-facing words in `specs/011-story-creation/copy.md` (which wins over spec wording). Changes against 2.1: the draft and its conversation are created when the chat opens (not when the idea is confirmed); suggestions come back from confirming the idea, and ideas and Surprise me are story actions; the cap env var is `story_monthly_limit` (4); themes and styles above the account's `plan_level` show as locked; phonics is prompt-only (graphemes up to the stage, the stage's own tricky words; reader highlighting and a printed phonics page are V2, [[v2-backlog]]); no `story-chat` record or AI-led turns.
+
 > **Changes in 2.1 (24–26/11/2026, 011 scoping, Kyle; [[011-story-creation-micro-prd]]):**
-> - **Guided chat (Kyle, 24/11):** scripted steps with tap cards, idea first (idea, characters 1–3, theme, art style, optional phonics, summary; Kyle 26/11). The AI helps in three ways, none needing a draft: three story ideas (`POST /story_ideas`), characters and a theme suggested from the idea (`POST /story_suggestions`, with an in-app name match; a shared name picks the most recent character) and a "Surprise me" quick story (`POST /story_surprise`, then the summary). Records `story-ideas` and `story-suggest` in `data_models`. No AI-led turns in V1. **Server-written conversation log (Kyle, 26/11):** `POST /instant_stories {}` creates the draft and its `conversations` row (story type); every story endpoint appends an event (idea versions, AI ideas and suggestions, Surprise me picks, choices, moderation outcomes, Make my story); the app never writes it and resumes from `GET /instant_stories/{id}/conversation` (display-only events). The idea is moderated when confirmed (`POST /instant_stories/{id}/idea`): `CONTENT_REJECTED` keeps the person at the idea step, `SAFEGUARDING_CONCERN` shows a safe message (no automatic parent alert, internal review); 3 refusals in 30 days → `flag_account` ([[log-story-chats-on-the-server-with-a-safeguarding-outcome]]). §5a's context-aware chatbot and §5b item 1–2 become the ideas record and endpoint.
-> - **Draft editing:** `PATCH /instant_stories/{id}` (Draft only, `STORY_NOT_EDITABLE`); the draft is created when the idea is confirmed.
-> - **Limit until M8:** a simple monthly cap in `page_text` (`STORY_MONTHLY_LIMIT`, default 4 = Free; `test_mode` accounts skip it), `ENTITLEMENT_LIMIT_REACHED` with `resets_at`, and `GET /story_allowance`. Parent sheet has no upgrade until M8.
-> - **After "Make my story":** a being-made screen and card (progress from `images_remaining`), an in-app "ready" toast while the app is open, and a story cover page until the reader (012). §6's route `create-story/chat.tsx` is indicative only.
+> - **Guided chat (Kyle, 24/11):** scripted steps with tap cards, idea first (idea, characters 1–3, theme, art style, optional phonics, summary; Kyle 26/11). The AI helps in three ways, none needing a draft: three story ideas, characters and a theme suggested from the idea (with an in-app name match; a shared name picks the most recent character) and a "Surprise me" quick story (then the summary). Records `story-ideas` and `story-suggest` in `data_models`. No AI-led turns in V1. **Server-written conversation log (Kyle, 26/11):** creating the draft also creates its conversation (story type); every story step appends an event (idea versions, AI ideas and suggestions, Surprise me picks, choices, moderation outcomes, Make my story); the app never writes it and resumes the chat from the log (display-only events). The idea is moderated when confirmed: `CONTENT_REJECTED` keeps the person at the idea step, `SAFEGUARDING_CONCERN` shows a safe message (no automatic parent alert, internal review); 3 refusals in 30 days → `flag_account` ([[log-story-chats-on-the-server-with-a-safeguarding-outcome]]). The context-aware chatbot becomes the ideas record.
+> - **Draft editing:** Draft only (`STORY_NOT_EDITABLE`); the draft is created when the idea is confirmed.
+> - **Limit until M8:** a simple monthly cap at Make my story (default 4 = Free; `test_mode` accounts skip it), `ENTITLEMENT_LIMIT_REACHED` with `resets_at`, and an allowance the app can read. Parent sheet has no upgrade until M8.
+> - **After "Make my story":** a being-made screen and card (progress from `images_remaining`), an in-app "ready" toast while the app is open, and a story cover page until the reader (012).
 > - **Phonics:** Tomale Phonics is the only scheme, so the chat shows stages only; the story page gets a "Sounds in this story" section (stage, graphemes, tricky words).
 > - **Pull to refresh** on Home, Create and the story lists.
-> - **`/model` not used:** generation starts with `POST /instant_stories/{id}/page_text` ([[story-creation-flow]]).
+> - **`/model` not used:** generation starts with Make my story ([[story-creation-flow]]).
 > - §8's component-library question is closed (gluestack via the kit, 008).
 >
 > **Changes in 2.0 (B9, 29/10/2026):**
@@ -79,65 +81,19 @@ This feature will:
 - 16- and 20-page stories (planning only).
 - A separate form-based create flow: dropped, the chat's tap-cards cover it (Kyle, 29/10).
 
-## 4. Data Model
-### **instant_stories** (live)
-- `status`: Draft → Preparing → In Queue → Done; `Blocked` when moderation fails ([[formalise-story-status-lifecycle]])
-- `status_moderation`: Pass, Fail, Parental Approval, Pending
-- `title`, `subtitle`, `user_prompt` (the plot the user describes), `synopsis`, `theme_id`, `artwork_style_id`, `total_pages`, `images_remaining`
-- `users_id`, `user_profiles_id` (set server-side from the token), `data_models_id`
-- `parental_approval_required`, `parent_approved`
-- Characters linked through `instant_story_characters` (many-to-many; `generate_story_page_text` needs at least one)
-
-### **conversations** (live)
-- `id`, `users_id`, `conversation_type` (story | character), `instant_stories_id`, `characters_id`
-- `chat_messages` (object: history and suggestions)
-- `status`: active | complete | abandoned | failed
-- `created_at`, `last_modified_at`, `is_deleted`, `deleted_at`
-
-## 5. API Endpoints (`app` group)
-- `POST /instant_stories` → create the draft (Draft).
-- `POST /conversations` → start a conversation linked to the draft (optionally with pre-selected `characters_ids`).
-- `POST /instant_stories/{id}/characters` → link existing characters to the story (to build, [[PRD-Characters]] §4); no character record is patched.
-- `POST /conversations/{id}/message` → append the user's message (explicit inputs: `id`, `user_message`), return the assistant reply and suggestion cards.
-- `GET /conversations/{conversations_id}` → resume.
-- `DELETE /conversations/{conversations_id}` → abandon.
-- `POST /instant_stories/{id}/model` → build the story model with the LLM and start generation (page text → moderation → images).
-- `GET /instant_stories/{id}` → poll status.
-- Page text and images are produced by the pipeline (`page_text`, `cover_image`, `page_image` endpoints exist for retries).
-
-## 5a. Chatbot prompt and context
-- A `data_models` record of a new type (e.g. `story-chat`) holds the chatbot's system prompt template, model settings and output schema, like the existing generation records. Prompts can then change without code changes, and versions can be tried on test stories.
-- At each turn Xano fills the template with context:
-  - **V1:** the active profile's name and whether it's a child (to pitch language), the household's characters (names and short descriptions), the theme and art-style catalogues (with locked styles marked), and the draft story so far.
-  - **Nice to have (V1 if cheap):** recent story titles and themes, to suggest sequels or avoid repeats.
-- Context stays minimal (names and creative content only), in line with the ICO Children's Code.
-
-## 5b. Backend prep (from the generated [[Repos/tomale-rn-test/memory/data-model|data-model]] and the live endpoints)
-**Live:** `instant_stories` (lifecycle, moderation, approval flags, `user_profiles_id`), `conversations`, `instant_story_characters`; endpoints `POST /instant_stories`, `POST/GET/DELETE /conversations`, `POST /conversations/{id}/message`, `POST /instant_stories/{id}/model`, pipeline endpoints.
-
-**To build:**
-1. **Chat orchestration** in `conversations/{id}/message`: load the `story-chat` record, build the context (§5a), return the reply plus suggestion cards, and apply chosen actions to the draft (theme, art style, characters, title idea).
-2. **`data_models` record** of type `story-chat` (system prompt, model, output schema with a `suggestions` array).
-3. **`POST /instant_stories/{id}/characters`** (shared with [[PRD-Characters]]).
-4. **Email check:** `POST /instant_stories` and `POST /conversations` refuse an unverified account (400 `EMAIL_NOT_VERIFIED`).
-5. **Entitlement gate** before generation in `instant_stories/{id}/model` (400 `ENTITLEMENT_LIMIT_REACHED`, with when the allowance resets). Until M8 this is a simple per-account monthly cap. Remaining allowance also returned when the chat starts, so the app can warn early.
-6. **Story builder list:** `GET /instant_stories?status=Draft` (or a dedicated `GET /story_builder`) returning drafts with their conversation id, scoped like other stories.
-7. **Old drafts:** decide a clean-up (e.g. drafts untouched for 90 days are soft-deleted).
-8. **Phonics focus:** add `phonics_phase_stage_id` (int, nullable) to `instant_stories`, accepted while Draft; the generation step builds the phonics block from the up-to-stage functions; the `story-text` prompt gains an optional phonics section.
-9. **Postman `_tests`:** unverified email refused; limit reached leaves the story in Draft; resume a draft; context record loads.; a story with a phonics stage includes the stage's tricky words in its generation prompt.
+## 4. Built in 011
+Guided chat with three AI helps (ideas, suggestions from the idea, Surprise me) on `data_models` records `story-ideas`, `story-suggest`, `story-surprise`; the idea moderated at confirm with the refused, safeguarding and strike outcomes; a server-written conversation log that resumes the chat; Stories to finish; the monthly cap with `GET /story_allowance`; the email check before making. Detail: [[story-creation-flow]], the 011 spec and the OpenAPI contract.
 
 ## 5c. Phonics focus
 - **Live:** tables `phonics_scheme`, `phonics_scheme_phase`, `phonics_phase_stage`, `phonics_grapheme`, `phonics_exceptions` and their stage links; endpoints `GET /phonics/phonics_schemes` and `GET /phonics/phonics_schemes/{id}/stages`; functions `phonics_graphemes_up_to_stage` and `phonics_exceptions_up_to_stage` (and the per-stage versions).
-- **Selection:** by the user, through suggestion cards in the chat (scheme → phase → stage, with plain-language labels such as "Phase 2: first sounds"). The chatbot may suggest it ("Would you like this story to practise some sounds?") but never chooses for the user. Skipping it leaves generation unchanged.
-- **Generation:** `instant_stories/{id}/model` loads the graphemes and tricky words **up to** the chosen stage and adds a phonics block to the user prompt of the `story-text` record: use words built from these graphemes where possible, include these tricky words, keep sentences short. No automated decodability check in V1.
-- **Display:** the story detail shows the phonics focus (e.g. "Phase 3, week 2"); the reader shows nothing extra.
+- **Selection:** by the user, through suggestion cards in the chat (stage cards only (Tomale Phonics is the only scheme), with plain-language labels such as "Phase 2: first sounds"). The chatbot may suggest it ("Would you like this story to practise some sounds?") but never chooses for the user. Skipping it leaves generation unchanged.
+- **Generation:** page_text appends the graphemes up to and including the stage and the stage's own tricky words to the story prompt (Kyle 02/12): use words built from these graphemes where possible, include these tricky words, keep sentences short. No automated decodability check in V1.
+- **Display:** the story detail shows the phonics focus (e.g. "Phase 3, week 2"); the reader shows nothing extra. The 011 cover page shows 'Sounds in this story'; the story detail gets it in 012.
 
 ## 6. Frontend Requirements
-- **Chat UI:** text bubbles and suggestion cards (themes, characters, art styles). Needs an engaging, child-friendly component library: the choice is open, see §8.
+- **Chat UI:** text bubbles and suggestion cards (themes, characters, art styles). Built with the kit (gluestack v5).
 - **Story builder:** list of unfinished stories (title so far, characters, last edited), tap to resume the chat.
 - **Waiting screen** after hand-off: progress based on `images_remaining`, and "we'll let you know" so the user can leave.
-- Zustand: `conversation.messages[]`, `draftStory` (synced with `instant_stories`).
-- Route: `app/(main)/create-story/chat.tsx`.
 
 ## 6a. Limit reached
 The story and its conversation are kept as a **Draft** in the Story builder, so nothing is lost.

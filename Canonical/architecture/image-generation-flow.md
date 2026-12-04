@@ -5,7 +5,7 @@ aliases:
   - Image Generation Flow
 project: tomale-rn-v1
 status: draft
-version: 1.2
+version: 1.3
 date: 2026-08-04
 last_verified: 2026-12-04
 owner: vault
@@ -132,6 +132,7 @@ The claim query only selects jobs where `locked_until <= now`, so a validly leas
 - **Lease value integrity.** `lease_seconds` from the env var must be cast to int before `add_secs_to_timestamp`, or `locked_until` is written as epoch (1970), making the job permanently claimable. Confirmed and fixed in `claim_image_jobs`.
 - **Intra-tick re-claim.** The drain loop calls `claim_image_jobs` up to `max_loops` times per tick. If a claim's `processing` write is not visible to the next loop's query, the same job could be claimed twice within one tick.
 - **Duplicate cost.** Every duplicate claim results in a second full image generation, incurring OpenAI cost and consuming an async pool slot.
+- **Prompt compiler schema not strict.** The page and cover prompt compilers (each image record's `model_settings.text`, `gpt-4o-mini` today) send a JSON schema without `strict: true`, so their plans aren't held to it; `strict: true` is added when the text records move to `gpt-6-luna`.
 
 ## Related notes
 

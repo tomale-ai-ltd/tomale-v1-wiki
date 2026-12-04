@@ -3,7 +3,7 @@ type: living-doc
 title: pre-launch-checklist
 project: tomale-rn-v1
 status: current
-version: 1.4
+version: 1.5
 date: 2026-10-28
 last_verified: 2026-12-04
 owner: vault
@@ -46,7 +46,7 @@ Everything that must be true before the public release, in one place. Items were
 - [ ] **Email-confirmed gate on create:** `POST /characters`, `POST /instant_stories` and the conversation create endpoints refuse with `EMAIL_NOT_VERIFIED` while `users.email_verified` is false, so 010b's in-app lock isn't the only check. Add Postman cases with an unconfirmed account.
 - [ ] **Purge never-confirmed accounts:** the daily purge job also hard-deletes accounts with `email_verified` false created more than 7 days ago, with their profiles and sessions (they can't have orders, payments or stories, because creating needs a confirmed email). No reminder email (Kyle, 24/11: someone who hasn't confirmed in a week signs up again). Postman case: an unconfirmed account older than the cutoff is gone after the job runs; a confirmed one is untouched.
 - [ ] **Purge exemption:** the M7 purge job never deletes `moderation_flags` rows or the stories and conversations they reference, until the retention period ends; it deletes empty drafts (no idea) older than a day.
-- [ ] **Moderation fails closed:** an unrecognised enforcement value is Blocked (011 X5); the `flag_account` branch stores the real prompt (011 X8 writes `flagged_text`).
+- [x] **Moderation fails closed:** an unrecognised enforcement value is Blocked (011 X5); the `flag_account` branch stores the real prompt (011 X8 writes `flagged_text`) (checked in the mirror 04/12: an unrecognised outcome sets Blocked / Fail with a moderation row; every flag row stores `flagged_text`).
 - [ ] No AI model in use has an OpenAI or Google shutdown date before 30/06/2027. Check the OpenAI deprecations page and the Vertex model-versions page, and `GET /v1/models` `shutdown_date`.
 - [ ] **Delete `POST /conversations/{id}/message`** (approved by Kyle 04/12): it appends any text to a story's chat log as the user, unmoderated, while the log is meant to be written only by `story/log_event`; the app never calls it. Then `pnpm update:openapi` drops it from the app client.
 - [ ] **`POST /conversations`: explicit inputs** instead of the `dblink` input ([[replace-dblink-inputs-with-explicit-allowlists]]).
@@ -83,7 +83,7 @@ Everything that must be true before the public release, in one place. Items were
 ## 4. App and build
 
 - [ ] **`eas.json` base URL** points at the `app` group (`api:1pgd39RE`); today every profile uses the old `api:T6T6tF5a`.
-- [ ] **Production scheme `tomale://`** through `app.config.js`; backend-generated links (alert `action_url`, checkout return) use the per-environment scheme; `tomalerntest://` is hard-coded in two pipeline functions today ([[use-per-build-variant-url-schemes]]).
+- [ ] **Production scheme `tomale://`** through `app.config.js`; backend-generated links (alert `action_url`, checkout return) use the per-environment scheme; backend links already use `$env.app_url_scheme` (mirror 04/12); set it per environment with the dev/prod split ([[use-per-build-variant-url-schemes]]).
 - [ ] **Universal Links / App Links** (`https://tomale.ai/app/*`), or a recorded decision to launch without them.
 - [ ] **Tokens in SecureStore** and the 401 interceptor in place ([[use-expo-secure-store-for-client-tokens]], [[use-axios-401-interceptor-for-client-auth-session-handling]]).
 - [ ] **Dependency audit** clean of high/critical, with pnpm (CTO #20, #27).

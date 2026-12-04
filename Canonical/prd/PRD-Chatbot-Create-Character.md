@@ -3,9 +3,9 @@ type: prd
 title: PRD-Chatbot-Create-Character
 project: tomale-rn-v1
 status: current
-version: 2.0
+version: 2.1
 date: 2026-04-14
-last_verified: 2026-10-29
+last_verified: 2026-12-04
 owner: vault
 features:
   - F-character-chatbot
@@ -59,15 +59,14 @@ Attribute groups the chatbot fills: `name`, `physical_description`, `primary_att
 ## 5. API Endpoints (`app` group)
 - `POST /conversations` → start a character conversation.
 - `GET /conversations/{conversations_id}` → resume.
-- `POST /conversations/{id}/message` → append a user message (explicit inputs: `id`, `user_message`), returns the assistant reply plus suggested quick choices.
-- `POST /characters/{id}/model` → structured model from free text.
+- A character message endpoint built like 011's story endpoints (M6a): the server moderates the child's text, writes the conversation log through `story/log_event` (character events), and returns Tomale's reply and quick choices. `POST /conversations/{id}/message` is not used: it is deleted at the pre-launch clean-up because it lets the app write the log unmoderated.
 - `POST /characters` → save; name moderation; queues the image job.
 - `DELETE /conversations/{conversations_id}` → abandon.
 
 The chat orchestration (system prompt built from the attribute schema, quick-choice generation) is to build; the endpoints above exist.
 
 ## 5a. Backend prep (from the generated [[Repos/tomale-rn-test/memory/data-model|data-model]] and the live endpoints)
-**Live:** `conversations` (`conversation_type` story | character, `chat_messages`, status), the conversation endpoints, `POST /characters/{id}/model`, `POST /characters`, name moderation, the character image job.
+**Live:** `conversations` (`conversation_type` story | character, `chat_messages`, status), `POST /characters`, name moderation, the character image job, and the 011 conversation log (`story/log_event`) and idea moderation (`moderation/check_idea`) to reuse.
 
 **To build:**
 1. **`data_models` record** of a new type `character-chat`: system prompt built from the character attribute schema (`output_schema` = the attribute groups and their allowed values), tone (warm, simple, short questions), the rule to never ask for personal data, and model settings.

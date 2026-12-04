@@ -2,7 +2,7 @@
 type: plan-task
 id: IP-09
 title: "Gateway and worker service"
-status: todo
+status: in-progress
 owner: "Cursor"
 depends:
   - "[[IP-04-spec-contract-and-repo]]"
@@ -23,3 +23,5 @@ project: tomale-rn-v1
 **Notes:** Uses the setup chosen at G1 (adapter config, so it can start before G1 ends).
 
 Plan: [[image-pipeline-plan]] · Scope: [[PRD-Image-Pipeline]]
+
+- **04/12:** Early slice (speckit 003) live in dev and prod: gateway skeleton, HMAC auth, /v1/health and /v1/tts; still to do: batch routes, worker, callbacks, the stray-text and extra-limb check.

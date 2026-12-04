@@ -3,7 +3,7 @@ type: plan
 title: knowledge-architecture
 project: tomale-rn-v1
 status: current
-version: 1.4
+version: 1.5
 date: 2026-10-23
 last_verified: 2026-12-04
 owner: vault
@@ -61,9 +61,10 @@ The project's knowledge is spread across the Obsidian vault, the Cursor repo (`t
 3. **Current state is separate from history.** `Canonical/` says what is true now. Decisions, sessions and research record how we got here.
 4. **Generate whatever can be generated.** The API contract and data model come from Xano.
 5. **Protected documents are edited only through agreed processes** (§6).
-6. **Automations propose; Kyle approves.** No scheduled task edits a canonical doc or a repo.
+6. **Automations propose and apply only what Kyle approved.** The daily pipeline applies pending updates Kyle has set to `approved`, marks repo-sync items `applied` from commits on `main`, and writes generated files. No scheduled task approves anything or edits a repo.
 7. **Systems stay separate.** No agent has write access to Xano or to the Cursor repo except through the processes in [[operating-model]]. Specifically: no Xano MCP.
 8. **Plain tools.** Markdown, frontmatter, links and git. No RAG or graph tooling.
+9. **Canonical docs hold rules, intent and flow shape, not as-built inventories.** Endpoints, shapes and schema live in the code and generated files (Xano mirror, OpenAPI, data model, the generated endpoint matrix), slice detail in the micro-PRD and speckit spec, and test requests in the Postman collection. A canonical doc links to them instead of copying them.
 
 ## 3. Knowledge architecture diagrams
 
@@ -112,7 +113,7 @@ flowchart TB
 
 | | Kyle | Claude chat | Claude pipeline | Cursor agents | Xano AI |
 |---|---|---|---|---|---|
-| **Canonical/** | R/W | R/W *(after approval)* | R, proposes | R | Knowledge tab copy |
+| **Canonical/** | R/W | R/W *(after approval)* | R, proposes; applies approved items; writes `Canonical/generated/` | R | Knowledge tab copy |
 | **Decisions** | R/W | R/W | W (drafts) | R | n/a |
 | **Sessions, _raw** | R/W | R, writes raw | R/W | Writes raw only | n/a |
 | **Claude Project knowledge** | R/W | R | W (sync) | n/a | n/a |
@@ -126,7 +127,7 @@ flowchart TB
 | Change | Proposed by | Approved by | Applied by | Process |
 |---|---|---|---|---|
 | New fact or decision | Claude chat, Cursor (raw note), Kyle | Kyle (`proposed` → `accepted`) | Pipeline drafts the note | §3.3 promotion path |
-| Canonical doc edit | Pipeline (`pending-updates`) or Claude chat | Kyle | Claude chat | Bump `version` / `last_verified` |
+| Canonical doc edit | Pipeline (`pending-updates`) or Claude chat | Kyle | Claude chat in session, else the daily pipeline | Bump `version` / `last_verified` |
 | Protected spec change | Claude chat or pipeline (`repo-sync` item) | Kyle | Cursor agent | [[operating-model]] §3.5 (classed, batched between slices, by PR) |
 | Generated spec refresh | Anyone, after a backend change | n/a (mechanical) | Cursor / Kyle runs the script | `update:openapi`, `update:datamodel` |
 | Backend change | Claude chat / Xano AI draft | Kyle | Kyle publishes on dev; merges dev → prod at release | [[operating-model]] §3.2 |
@@ -207,6 +208,7 @@ A conflict between levels is a defect. Either the lower source gets corrected, o
 - `v2-backlog.md` (everything deferred from V1, with the reason; added in B9)
 - `repo-sync.md` + `repo-sync/` (one note per item, shown by `repo-sync.base`; since 01/11)
 - `pending-updates.md` + `pending-updates/` (one note per item, shown by `pending-updates.base`; since 01/11)
+- `generated/endpoint-matrix.md` (owner: generated; written by `Project/Automation/generate-endpoint-matrix.py` from the Xano mirror, as fresh as the last mirror pull)
 
 **New `Repos/`:**
 - `Repos/tomale-rn-test/` symlinks to `.specify/memory`, `specs`, `.docs/prd`, `api/openapi`
@@ -279,8 +281,8 @@ All automations run on Kyle's Mac (they need the vault), so only when it's awake
 
 | Task | When | Steps |
 |---|---|---|
-| **Daily knowledge pipeline** ("Daily knowledge pipeline (vault v3)", replaced the two v2 tasks on 30/10) | 17:40 weekdays | 1. `git pull` the `tomale-xano` clone. 2. Session notes from unprocessed `_raw/Chat Sessions` files (Claude and Cursor), archive the raw files. 3. Decision notes from new session notes (new schema). 4. **Reconcile:** proposed canonical edits → new notes in `Canonical/pending-updates/`; repo-owned changes → new notes in `Canonical/repo-sync/`. 5. Sync `Canonical/`, all decisions, the constitution and the data model to Claude Project knowledge, uploading only files whose hash differs from `Project/Automation/project-sync-manifest.json` ([[sync-project-knowledge-by-hash-manifest]]). 6. **Context-sync check:** compare source fingerprints with [[agent-context-sync]]; raise a `PU-` item when a hand-maintained copy (Xano AGENTS.md, Cursor `tomale-api.mdc`) is out of date, and record the fingerprint when Kyle ticks it. 7. One-line summary of what it did. Never edits canonical docs or repos. |
-| **Weekly staleness check** ("Weekly staleness check (vault v3)") | Mondays 10:17 | Canonical docs whose `last_verified` is older than 30 days, broken links, decisions still `proposed` after 14 days → new `PU-` notes in `Canonical/pending-updates/` |
+| **Daily knowledge pipeline** ("Daily knowledge pipeline (vault v3)", replaced the two v2 tasks on 30/10) | 17:40 weekdays | 1. `git pull` the `tomale-xano` clone. 2. Session notes from unprocessed `_raw/Chat Sessions` files (Claude and Cursor), archive the raw files. 3. Decision notes from new session notes (new schema). 4. **Reconcile:** proposed canonical edits → new notes in `Canonical/pending-updates/`; repo-owned changes → new notes in `Canonical/repo-sync/`. 4a. **Apply:** every pending update with status `approved` is applied to its target as written, the doc's `version` and `last_verified` bumped, the item set `applied` with a one-line note; an item that no longer fits the doc is left `approved` and listed in the summary. Repo-sync items with status `approved` whose id appears in a commit message on the app repo's `main` are set `applied` with the hash. 4b. **Generate:** run `generate-endpoint-matrix.py`. 5. Sync `Canonical/`, all decisions, the constitution and the data model to Claude Project knowledge, uploading only files whose hash differs from `Project/Automation/project-sync-manifest.json` ([[sync-project-knowledge-by-hash-manifest]]); queue items are mirrored only while open (PU `proposed`/`approved`, RS `queued`/`approved`), and applied or rejected ones are deleted from the Project. 6. **Context-sync check:** compare source fingerprints with [[agent-context-sync]]; raise a `PU-` item when a hand-maintained copy (Xano AGENTS.md, Cursor `tomale-api.mdc`) is out of date, and record the fingerprint when Kyle ticks it. 7. One-line summary of what it did. Never edits canonical docs or repos. |
+| **Weekly staleness check** ("Weekly staleness check (vault v3)") | Mondays 10:17 | An accepted decision dated after the `last_verified` of a doc in its `affects`, endpoints in the generated matrix that `security-model` §1–2 rules don't cover (new path prefixes), broken links, decisions still `proposed` after 14 days → new `PU-` notes in `Canonical/pending-updates/` |
 
 Both tasks log one line per run to `Project/Automation/pipeline-log.md`. B11 (30/10) confirmed a scheduled task can write Claude Project knowledge. The pipeline's shell has no GitHub credentials, so step 1 doesn't refresh the Xano mirror. Instead a launchd job on Kyle's Mac (`ai.tomale.xano-pull`, source `Project/Automation/ai.tomale.xano-pull.plist`, since 03/11) runs `git pull --ff-only` in `tomale-xano` at 17:30 on weekdays with Kyle's own GitHub access, logging to `~/Library/Logs/tomale-xano-pull.log`; no credentials are given to an agent. Before a backend review, still `git pull` by hand if Xano was published since 17:30.
 
@@ -289,7 +291,7 @@ Both tasks log one line per run to `Project/Automation/pipeline-log.md`. B11 (30
 | Agent | Reads by default | May write | Never |
 |---|---|---|---|
 | **Claude chat** (Project, desktop link) | Project knowledge (Canonical, all decisions, the constitution and the data model); whole vault and `Repos/` on demand | Vault: Canonical (after approval), Decisions, `_raw`, `repo-sync`, `pending-updates` | The app repo, Xano |
-| **Claude pipeline** | `_raw`, Sessions, Decisions, Canonical | Sessions, Decisions, `pending-updates`, `repo-sync`, `_raw/_archive`, Project knowledge | Canonical docs, repos, Xano |
+| **Claude pipeline** | `_raw`, Sessions, Decisions, Canonical | Sessions, Decisions, `pending-updates`, `repo-sync`, `_raw/_archive`, Project knowledge | Canonical docs beyond applying approved items and `Canonical/generated/`; repos; Xano |
 | **Cursor agents** | Repo; vault `Canonical/` (second workspace folder); `tomale-project.mdc` (always), `tomale-api.mdc` (`api/**`) | Repo (speckit and `repo-sync` processes); vault `_raw/Chat Sessions/` (raw notes only); tick `repo-sync` items | Vault canonical docs or decisions; Xano; protected docs outside their process |
 | **Xano AI** | Workspace + Knowledge → AGENTS.md only (locked; a verbatim copy of [[backend-xano]] §3, re-pasted when the pipeline flags it, [[agent-context-sync]]). No Knowledge docs or skills unless a repeated mistake justifies one | Drafts only | Publishing without Kyle's review against the published version in the `tomale-xano` mirror |
 
@@ -376,3 +378,4 @@ Then: resume the frontend at Slice 100 (Characters).
 - [[adopt-order-of-authority-for-project-knowledge]]
 - [[relocate-project-folders-out-of-icloud]]
 - [[classify-and-batch-repo-sync-changes]]
+- [[own-each-fact-once-and-close-each-slice-with-one-batch]]

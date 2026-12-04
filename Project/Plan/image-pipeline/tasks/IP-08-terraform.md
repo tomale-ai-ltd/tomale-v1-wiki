@@ -2,7 +2,7 @@
 type: plan-task
 id: IP-08
 title: "Terraform for GCP and AWS"
-status: todo
+status: in-progress
 owner: "Cursor"
 depends:
   - "[[IP-04-spec-contract-and-repo]]"
@@ -23,3 +23,5 @@ project: tomale-rn-v1
 **Notes:** Dev and prod as separate workspaces from the start.
 
 Plan: [[image-pipeline-plan]] · Scope: [[PRD-Image-Pipeline]]
+
+- **04/12:** Early slice (speckit 003) live in dev and prod: bootstrap (state bucket, Artifact Registry, WIF, plan and deploy SAs) and the dev/prod stacks (runtime SA, secret, Cloud Run, monitoring) applied; still to do for this task: the image-side resources (queue, S3/CloudFront, signer).

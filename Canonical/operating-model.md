@@ -3,7 +3,7 @@ type: plan
 title: operating-model
 project: tomale-rn-v1
 status: current
-version: 1.4
+version: 1.5
 date: 2026-10-24
 last_verified: 2026-12-04
 owner: vault
@@ -55,7 +55,7 @@ Tomale is built by one human founder working with several AI collaborators. Each
 | Role | Who | Purpose | May | Must not |
 |---|---|---|---|---|
 | **Technical co-founder / reviewer** | Claude chat (Tomale-rn-v1 Project, desktop link to the vault and repos) | Think with Kyle: design, specs, briefs for other agents, code review of XanoScript and app code, decisions, documentation | Read everything; write the vault (canonical docs after approval, decisions, raw notes, `repo-sync`, `pending-updates`); run read-only checks on the repos | Edit the app repo or Xano; publish anything; approve its own proposals |
-| **Scribe** | Claude daily pipeline (scheduled task, 17:00 weekdays) | Turn raw notes into session notes and decision notes; propose canonical edits; sync Claude Project knowledge | Write sessions, decisions, `pending-updates`, `repo-sync`; archive raw notes | Edit canonical docs, repos or Xano; invent rationale not in the notes |
+| **Scribe** | Claude daily pipeline (scheduled task, 17:40 weekdays) | Turn raw notes into session notes and decision notes; propose canonical edits; sync Claude Project knowledge | Write sessions, decisions, `pending-updates`, `repo-sync`; archive raw notes; apply pending updates Kyle has approved; mark repo-sync items applied from commits on `main`; regenerate the endpoint matrix | Edit canonical docs, repos or Xano; invent rationale not in the notes; approve anything, or change a doc beyond what an approved item says |
 | **Engineer** | Cursor agents (in `tomale-rn-test` and `tomale-image-gateway`) | Implement V1 slices in `tomale-rn-test` and the image pipeline in `tomale-image-gateway` (gateway, worker, signer, eval harness, Terraform) through speckit; keep repo specs current; apply `repo-sync` items | Edit repo code and specs through speckit and `repo-sync`; run tests, evals and `terraform plan`; write raw session notes to the vault | Edit protected docs outside their process; edit vault canonical docs or decisions; touch Xano; run `terraform apply`/`destroy` or mutating `gcloud`/`aws`/`gsutil` commands; hold cloud credentials |
 | **Backend pair** | Xano AI (inside Xano) | Draft XanoScript and analyse the workspace | Draft; analyse; propose | Have anything published without Kyle's review against the published version in the `tomale-xano` mirror; be trusted on security without review |
 | **Regression evidence** | Postman `_tests` | Prove the backend behaves | n/a | n/a |
@@ -83,7 +83,7 @@ R = does the work · A = approves · C = consulted · I = informed
 | Frontend slice (speckit) | A | C (review) | n/a | R | n/a |
 | Protected spec changes | A | R (`repo-sync` item) | R (proposes) | R (applies) | n/a |
 | Decision notes | A | R | R (drafts) | I | n/a |
-| Canonical doc changes | A | R | R (proposes) | I | n/a |
+| Canonical doc changes | A | R | R (proposes; applies approved) | I | n/a |
 | Regression testing | R/A | C (designs tests) | n/a | n/a | n/a |
 | Release (EAS, stores) | R/A | C | n/a | R (build config) | n/a |
 | Third parties (Stripe, Pureprint, Apple, Google) | R/A | C (drafts) | n/a | n/a | n/a |
@@ -97,7 +97,7 @@ R = does the work · A = approves · C = consulted · I = informed
 1. **Start.** Read `Canonical/CURRENT.md` and the latest session note. Review open items in [[pending-updates]] and [[repo-sync]] (one note per item, shown as tables). Don't ask Kyle to re-explain anything that's documented.
 2. **Work.** Keep a task list. Ask clarifying questions up front. Record decisions as they're made, in plain words.
 3. **End.** Write a raw note into `_raw/Chat Sessions/`.
-   - **Claude** writes it in session-note template form, named `YYYY-MM-DD-NNN.md`.
+   - **Claude** writes it in session-note template form, named `YYYY-MM-DD-NNN.md`. Also write a raw note during the session when a backend batch is published or Kyle decides something, so facts don't wait for the end of a slice.
    - **Cursor** needs no template and no naming rules. It writes a plain note, `YYYY-MM-DD-cursor-<slug>.md`, starting with a four-line header (`date`, `source: cursor`, `branch`, `feature/spec`) followed by free text: what was done, decisions made and why, open questions, next steps. Commit hashes help.
    - The 17:00 pipeline converts both into proper session notes.
 
@@ -117,7 +117,7 @@ Backend rules live in `Canonical/backend-xano.md` and are copied into the Xano K
 ### 3.3 Frontend slice (speckit, in Cursor)
 
 1. Check that the feature's PRD in `Canonical/prd/` is current and linked in [[v1-feature-map]].
-2. Write the feature's micro-PRD in the repo at `.docs/prd/NNN-slicename.md` (template `000-example-prd.md`), drawn from the vault PRD. One per speckit feature, as for 001–006.
+2. Write the feature's micro-PRD in the vault (`Project/Plan/NNN-slicename-micro-prd.md`), drawn from the vault PRD; the slice's prep commit copies it to `.docs/prd/NNN-slicename.md` in the repo. The vault copy is the master until the spec exists; after that the spec is.
 3. `/speckit.specify` (referencing the micro-PRD; it creates the `NNN-…` branch) → `/speckit.clarify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.analyze` → `/speckit.implement`. After `specify`, check the spec against the micro-PRD and the constitution. `analyze` is read-only: changes go back through specify, plan or tasks.
 4. `/speckit.implement` also writes `specs/NNN-…/checklists/validation.md`; Kyle and the agent work through it before the PR.
    - A screen is done only after Kyle sees it on the phone; web screenshots can't prove native rendering ([[check-every-screen-on-the-phone-before-done]]). The native rules (no CSS variables in colour props, keyboard avoidance) live in `.cursor/rules/ui.mdc`.
@@ -136,7 +136,7 @@ This replaces the April process notes `sdd-process-overview` and `sdd-flow` (arc
 1. A choice is made in session and recorded in the raw note as a decision, with why, the alternatives and the trade-offs.
 2. The pipeline drafts the decision note (`proposed`, or `accepted` if Kyle explicitly decided in session) and fills in **`features`** and **`affects`** (see below).
 3. Reconcile proposes edits to every doc in `affects`: vault docs → a new note in `Canonical/pending-updates/`, repo specs → a new note in `Canonical/repo-sync/`.
-4. Kyle approves; Claude applies vault edits; a Cursor agent applies repo items.
+4. Kyle approves; Claude applies vault edits in session, or the daily pipeline does; a Cursor agent applies repo items.
 5. If the decision replaces an earlier one, set `superseded_by` on the old note and `supersedes` on the new one.
 
 **How impact is detected reliably, without RAG.** The project uses stable identifiers: table names (`store_orders`), endpoint paths (`POST /store_orders`), function names, feature ids (`F-characters`) and doc names. Impact detection is mechanical:
@@ -168,12 +168,12 @@ Changes to protected specs can change how speckit works and how Cursor builds, s
 1. **Approve before applying.** Kyle moves an item to `approved`; Cursor applies only approved items.
 2. **Batch between slices.** Apply on a dedicated branch (`repo-sync/YYYY-MM-DD`) when no feature branch is mid-implementation, so the rules don't change under an in-flight slice. Class C can go any time.
 3. **One PR per batch**, listing the item ids. CI must pass: Cursor confirms the GitHub `test` check is green (`gh pr checks`) before reporting the PR ready; local typecheck is not enough ([[require-green-ci-check-before-cursor-reports-pr-ready]]). For class A, the PR includes the Sync Impact Report.
-4. **Verify, then tick:** Cursor runs each item's check and reports the commit hashes; Kyle or Claude sets the item note's Status to `applied` with the hash (Cursor edits nothing in the vault except raw notes). Failures go back to `queued`, with a note.
+4. **Verify, then tick:** Cursor runs each item's check and reports the commit hashes; the daily pipeline sets the item note's Status to `applied` with the hash once the commit (prefixed with the item id) is on `main` (Cursor edits nothing in the vault except raw notes). Failures go back to `queued`, with a note.
 5. **Close the loop:** the source decision's `affects` docs get `last_verified` updated by the pipeline on its next run.
 
 ### 3.6 Testing
 
-- **Backend regression:** Postman `_tests` (folders 1, NEG, 2A–2B story run, 3, 4), documented in `Canonical/test-suite.md`. Run the full suite before any sign-off or release and after auth, order or payment changes.
+- **Backend regression:** Postman `_tests` (the regression run and switches in [[test-suite]]), documented in `Canonical/test-suite.md`. Run the full suite before any sign-off or release and after auth, order or payment changes.
 - **Test data:** test-mode users only (`test_mode = true`), HPBC staging SKUs and Stripe test keys. Never the live path from tests.
 - **Frontend:** Jest and CI in the repo. Journey tests from the CTO plan Phase 4 as slices land.
 - **Later:** Xano function tests; split Postman suite in CI (see `defer-postman-suite-ci-until-suite-split`).
@@ -198,6 +198,10 @@ Changes to protected specs can change how speckit works and how Cursor builds, s
 - `terraform plan` on every PR; apply only after Kyle approves.
 - Same speckit flow as §3.3; CI required on `main`; merges to `main` deploy dev, prod is Kyle's manual promote of the dev-tested digest.
 - Raw session notes follow §3.1 (Cursor format).
+
+### 3.9 Slice close-out (replaces documentation refreshes)
+
+At merge (or when a backend batch closes), Claude, in about 30 minutes: (1) writes one close-out raw note: what differed from the plan, new error codes, env vars, rules and risks, test results; (2) proposes pending updates only for docs whose rules, intent or flow shape changed (CURRENT and the launch tracker come from the pipeline); (3) queues the repo-sync batch for the next slice. Kyle approves the batch once. No handover note is needed when the close-out note exists.
 
 ## 4. Security habits (everyone)
 

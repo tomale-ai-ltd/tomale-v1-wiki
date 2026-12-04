@@ -8,7 +8,7 @@ owner: generated
 
 # Endpoint matrix (generated)
 
-Generated from the Xano mirror `tomale-xano` at commit f64a79f 2026-12-04 00:09 by `Project/Automation/generate-endpoint-matrix.py`. Do not edit: it is rewritten on every pipeline run. It is only as fresh as the last mirror pull. Scope is inferred from the code (`auth`, `$auth.id`, `active_profile`, `PARENT_PROFILE_REQUIRED`) and is not a substitute for reading the endpoint. Rules: [[security-model]] §1–2.
+Generated from the Xano mirror `tomale-xano` at commit 6c0ed0f 2026-12-04 15:12 by `Project/Automation/generate-endpoint-matrix.py`. Do not edit: it is rewritten on every pipeline run. It is only as fresh as the last mirror pull. Scope is inferred from the code (`auth`, `$auth.id`, `active_profile`, `PARENT_PROFILE_REQUIRED`) and is not a substitute for reading the endpoint. Rules: [[security-model]] §1–2.
 
 **71 `app` endpoints** reachable, 1 disabled, 3 `webhooks`.
 

@@ -3,7 +3,7 @@ type: living-doc
 title: CURRENT
 project: tomale-rn-v1
 status: current
-version: 2.7
+version: 2.8
 date: 2026-10-24
 last_verified: 2026-12-04
 owner: vault
@@ -35,7 +35,7 @@ Public UK release on the App Store **and Google Play**, full V1 including subscr
 2. **Text models to `gpt-6-luna`** as soon as possible, all records together with strict structured outputs ([[move-all-text-model-records-to-gpt-6-luna-together]]; tests in [[IP-03-replace-text-and-voice-models]]).
 3. **M5 Bookshelf and e-reader (012):** micro-PRD and backend prep from [[PRD-E-Reader]], then speckit, one phone pass at the end.
 4. **MI in parallel:** IP-09 image side, then Xano Session A; the page-audio work calls `/v1/tts`.
-- Snags for a later polish pass: S-032 to S-040, S-064, S-069 ([[snags]]).
+- Snags for a later polish pass: S-003, S-014, S-032 to S-040, S-064, S-069 ([[snags]]).
 
 Handover for a new chat: the latest note in `_raw/Chat Sessions/` (or `Sessions/` once the pipeline has run). Launch tracker (progress, pace, day ratings): https://claude.ai/artifact/XZ79NEg5XQiHphNDhAzs9i, data in `Project/Automation/launch-tracker/`.
 

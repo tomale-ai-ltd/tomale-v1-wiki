@@ -3,7 +3,7 @@ type: living-doc
 title: security-model
 project: tomale-rn-v1
 status: current
-version: 2.1
+version: 2.2
 date: 2026-10-28
 last_verified: 2026-12-04
 owner: vault
@@ -11,6 +11,7 @@ related:
   - "[[backend-xano]]"
   - "[[pre-launch-checklist]]"
   - "[[roadmap]]"
+  - "[[endpoint-matrix]]"
 ---
 
 # API security model
@@ -21,7 +22,7 @@ How the Xano API is protected, and what every endpoint does about access. Rename
 
 1. **Default deny.** Every `app` endpoint requires a signed-in user (`auth = "users"`) except the auth flow itself. Webhooks have no user auth but verify the caller in the stack.
 2. **Identity comes from the token, never from inputs.** Ownership is checked against `$auth.id`; profile context comes from `$auth.extras.active_profile` ([[carry-active-profile-in-token-extras]], [[fail-closed-active-profile-resolution]]).
-3. **Ownership field:** `users_id` ([[ratify-users-id-as-ownership-field-standard]]). Parent checks are strict (`is_child === false`; a null is treated as a child) since 11/11. Story visibility has one definition, the function `stories/visible_story_ids` (used for character story counts); `GET /instant_stories` keeps an identical rule. Stories are also scoped to the creating profile ([[per-child-story-visibility]]); characters are shared across the household, with delete and archive limited to parent profiles ([[share-characters-across-the-household]]).
+3. **Ownership field:** `users_id` ([[ratify-users-id-as-ownership-field-standard]]). Parent checks are strict (`is_child === false`; a null is treated as a child) since 11/11. Story visibility has one definition, the function `stories/visible_story_ids` (used for character story counts); `GET /instant_stories` keeps an identical rule (Done stories only, never deleted or safeguarding ones, since 03/12); the list also returns `user_profiles_id` for parents (B6). Stories are also scoped to the creating profile ([[per-child-story-visibility]]); characters are shared across the household, with delete and archive limited to parent profiles ([[share-characters-across-the-household]]).
 4. **Fail closed.** Preconditions reject anything not explicitly allowed; another user's record returns `notfound`.
 5. **Errors:** 400 (`inputerror`) with a `code` in the payload (e.g. `STORY_AWAITING_APPROVAL`, `ORDER_NOT_PAYABLE`, `CANNOT_DELETE_ACTIVE`). Xano has no 422.
 6. **Webhooks:** verify (Stripe signature, HPBC bearer token) → ingest → dedup → complete ([[adopt-unique-index-dedup-for-webhook-ingest]], [[authenticate-hpbc-webhooks-with-shared-secret-bearer-token]]).
@@ -29,6 +30,9 @@ How the Xano API is protected, and what every endpoint does about access. Rename
 8. **Outputs:** explicit `output` lists on user records. `users.password` is never returned. The hidden-fields sweep is a pre-launch item (§5).
 9. **Internal work stays internal.** Workers, executors, email and fulfilment run as functions and background tasks, not endpoints. Their logs hold small status fields only, never keys or payloads ([[log-only-small-status-fields-in-executor-runs]], [[disable-request-history-on-credential-functions]]).
 10. **No agent access to Xano.** Agents read the read-only GitHub mirror; only Kyle publishes ([[keep-agents-out-of-xano-no-mcp]]).
+11. **Story chats are a server-written record.** Only `story/log_event` writes `chat_messages`; every free-text idea is moderated at `POST /instant_stories/{id}/idea` and only changes through it. A safeguarding outcome is shown only to the creating profile as `{id, status, blocked_kind}` (parents get 404), keeps no `blocked_reason` on the story, sends an internal review email and never alerts the parent automatically. Three refusals in 30 days flag the account ([[log-story-chats-on-the-server-with-a-safeguarding-outcome]]).
+12. **Plan locks are enforced on the server.** The app hides themes and styles above `user.plan_level`, but page_text, `/idea`, `/ideas` and `/surprise` check `plan_level` themselves. The monthly cap (`ENTITLEMENT_LIMIT_REACHED`) and the AI rate limit (`RATE_LIMITED`, 429) are server-side.
+13. **The image gateway** (`tomale-image-gateway`, Cloud Run in `tomale-image-dev` / `tomale-image-prod`) is public through `invoker_iam_disabled = true` (Domain Restricted Sharing stays on; no `allUsers` binding) and authenticates every call except `GET /v1/health` with HMAC-SHA256 over `timestamp.body` (5-minute window, body size checked first, secret in Secret Manager, fails closed while missing). Workload Identity Federation for deploys; no service account keys anywhere. Story text is never logged (length and hash only). Prod deploys are a manual promote of the dev-tested digest, allowed only for `tomale-ai` from `main` (GitHub Team can't require reviewers) (ADR-010 in the gateway repo, [[use-no-service-account-keys-on-gcp]]).
 
 ## 2. Scope types
 
@@ -43,76 +47,7 @@ How the Xano API is protected, and what every endpoint does about access. Rename
 
 ## 3. Endpoint matrix
 
-Generated on 28/10/2026 from the Xano mirror (`Repos/tomale-xano`, sync of 24/10, no publishes since). Scope is inferred from the code (`auth`, use of `$auth.id` and `active_profile`) and spot-checked; it is not a substitute for reading the endpoint. `enforce_hidden_fields = false` counts size the pre-launch sweep (199 across all functions, endpoints and tasks).
-
-| Group | Method | Path | Auth | Scope | Notes |
-|---|---|---|---|---|---|
-| `app` | GET | `/activities` | users | Reference (any signed-in user) |  |
-| `app` | GET | `/artwork_style` | users | Reference (any signed-in user) |  |
-| `app` | GET | `/artwork_style/{artwork_style_id}` | users | Reference (any signed-in user) |  |
-| `app` | POST | `/auth/complete_magic_link` | none | Public (auth flow) | 2× `enforce_hidden_fields = false` |
-| `app` | POST | `/auth/login` | none | Public (auth flow) | Generic error for unknown user or wrong password; request history 100; 1× `enforce_hidden_fields = false` |
-| `app` | GET | `/auth/me` | users | Owner (`$auth.id`) |  |
-| `app` | POST | `/auth/refresh` | none | Public (auth flow) | `users_id` is only a lookup key; the hashed refresh token is the credential; 1× `enforce_hidden_fields = false` |
-| `app` | POST | `/auth/request_magic_link` | none | Public (auth flow) |  |
-| `app` | POST | `/auth/select_profile` | users | Owner (`$auth.id`) + active profile | PIN for any parent target (5 tries, then locked); session must be active and unexpired; deleted or inactive profiles refused (12/11); 1× `enforce_hidden_fields = false` |
-| `app` | POST | `/auth/signup` | none | Public (auth flow) | 5× `enforce_hidden_fields = false` |
-| `app` | GET | `/auth/verify_email` | none | Public (auth flow) | 1× `enforce_hidden_fields = false` |
-| `app` | GET | `/characters` | users | Owner (`$auth.id`) |  |
-| `app` | POST | `/characters` | users | Owner (`$auth.id`) | 2× `enforce_hidden_fields = false` |
-| `app` | DELETE | `/characters/{characters_id}` | users | Owner (`$auth.id`) | 1× `enforce_hidden_fields = false` |
-| `app` | GET | `/characters/{characters_id}` | users | Owner (`$auth.id`) |  |
-| `app` | GET | `/conversations` | users | Owner (`$auth.id`) |  |
-| `app` | POST | `/conversations` | users | Owner (`$auth.id`) | 1× `enforce_hidden_fields = false` |
-| `app` | DELETE | `/conversations/{conversations_id}` | users | Owner (`$auth.id`) | 1× `enforce_hidden_fields = false` |
-| `app` | GET | `/conversations/{conversations_id}` | users | Owner (`$auth.id`) |  |
-| `app` | POST | `/conversations/{id}/message` | users | Owner (`$auth.id`) |  |
-| `app` | GET | `/fact/random` | users | Reference, profile-gated | Gated on `is_child` |
-| `app` | GET | `/instant_stories` | users | Owner (`$auth.id`) + active profile | request history 100; derived `approval_state`; a child also gets redacted awaiting cards `{id, title, approval_state, created_at}` (the one deliberate difference from `stories/visible_story_ids`); parent filter `approval_state` (17/11) |
-| `app` | POST | `/instant_stories` | users | Owner (`$auth.id`) + active profile | 2× `enforce_hidden_fields = false` |
-| `app` | DELETE | `/instant_stories/{id}` | users | Owner (`$auth.id`) | 1× `enforce_hidden_fields = false` |
-| `app` | GET | `/instant_stories/{id}` | users | Owner (`$auth.id`) + active profile | Strict parent check (11/11); owner email/name no longer returned (12/11); parent gets `approval_state`, `blocked_reason`, `approved_at`, `approval_rejected_at` (17/11; child output trim in [[pre-launch-checklist]]) |
-| `app` | POST | `/instant_stories/{instant_stories_id}/approve` | users | Owner (`$auth.id`), parent only | `NOT_AWAITING_APPROVAL`, `ALREADY_APPROVED`; marks the story's alerts read (17/11) |
-| `app` | POST | `/instant_stories/{instant_stories_id}/reject` | users | Owner (`$auth.id`), parent only | Same checks as approve; story stays locked and hidden from the child (17/11) |
-| `app` | POST | `/instant_stories/{instant_stories_id}/assign` | users | Owner (`$auth.id`), parent only | Target profile on the account, active, not deleted (12/11) |
-| `app` | POST | `/instant_stories/{id}/cover_image` | users | Owner (`$auth.id`) | 1× `enforce_hidden_fields = false` |
-| `app` | POST | `/instant_stories/{id}/model` | users | Owner (`$auth.id`) |  |
-| `app` | POST | `/instant_stories/{id}/page_image` | users | Owner (`$auth.id`) | 1× `enforce_hidden_fields = false` |
-| `app` | POST | `/instant_stories/{id}/page_text` | users | Owner (`$auth.id`) |  |
-| `app` | GET | `/phonics/phonics_schemes` | users | Reference (any signed-in user) |  |
-| `app` | GET | `/phonics/phonics_schemes/{phonics_schemes_id}/stages` | users | Reference (any signed-in user) |  |
-| `app` | GET | `/products` | users | Reference (any signed-in user) |  |
-| `app` | GET | `/products/{id}` | users | Reference (any signed-in user) |  |
-| `app` | GET | `/shipping_options` | users | Reference (any signed-in user) |  |
-| `app` | GET | `/shipping_options/{shipping_options_id}` | users | Reference (any signed-in user) |  |
-| `app` | GET | `/store_orders` | users | Owner (`$auth.id`), parent only |  |
-| `app` | POST | `/store_orders` | users | Owner (`$auth.id`), parent only | Parental-approval gate (`STORY_AWAITING_APPROVAL`); 1× `enforce_hidden_fields = false` |
-| `app` | GET | `/store_orders/{store_orders_id}` | users | Owner (`$auth.id`), parent only |  |
-| `app` | PATCH | `/store_orders/{store_orders_id}` | users | Owner (`$auth.id`), parent only | 1× `enforce_hidden_fields = false` |
-| `app` | POST | `/store_orders/{store_orders_id}/cancel` | users | Owner (`$auth.id`), parent only | 3× `enforce_hidden_fields = false` |
-| `app` | GET | `/stripe/check_order_paid` | users | Owner (`$auth.id`) |  |
-| `app` | GET | `/stripe/create_checkout_session` | users | Owner (`$auth.id`) | Parental-approval gate, order-status guard, Stripe total checked against Xano prices; 1× `enforce_hidden_fields = false` |
-| `app` | GET | `/subscriptions` | users | Owner (`$auth.id`), parent only |  |
-| `app` | GET | `/subscriptions/{subscriptions_id}` | users | Owner (`$auth.id`), parent only |  |
-| `app` | GET | `/themes` | users | Reference (any signed-in user) |  |
-| `app` | GET | `/user_alerts` | users | Owner (`$auth.id`) + active profile (audience) | Missing `active_profile` → 401 `UNAUTHORIZED` (17/11) |
-| `app` | GET | `/user_alerts/{user_alerts_id}` | users | Owner (`$auth.id`) + active profile (audience) | Not visible → 404 `ALERT_NOT_FOUND` |
-| `app` | PATCH | `/user_alerts/{user_alerts_id}` | users | Owner (`$auth.id`) + active profile (audience) | Not visible → 404 `ALERT_NOT_FOUND` |
-| `app` | PATCH | `/users/me` | users | Owner (`$auth.id`) | 2× `enforce_hidden_fields = false` |
-| `app` | POST | `/users/me/complete_onboarding` | users | Owner (`$auth.id`) | 1× `enforce_hidden_fields = false` |
-| `app` | PATCH | `/users/me/image` | users | Owner (`$auth.id`) + active profile | 2× `enforce_hidden_fields = false` |
-| `app` | PATCH | `/users/user_alerts/mark-all-read` | users | Owner (`$auth.id`) + active profile (audience) | Only visible rows are marked |
-| `app` | POST | `/users/me/pin` | users | Owner (`$auth.id`), parent only | Email verified; change needs the current PIN; failed attempts count towards the lock (12/11) |
-| `app` | GET | `/users/user_profiles` | users | Owner (`$auth.id`) |  |
-| `app` | POST | `/users/user_profiles` | users | Owner (`$auth.id`), parent only; PIN must be set | 1× `enforce_hidden_fields = false` |
-| `app` | DELETE | `/users/user_profiles/{user_profiles_id}` | users | Owner (`$auth.id`), parent only; moves the profile's stories to the primary profile | 1× `enforce_hidden_fields = false` |
-| `app` | PATCH | `/users/user_profiles/{user_profiles_id}` | users | Owner (`$auth.id`); parent, or a child editing their own profile | 1× `enforce_hidden_fields = false` |
-| `app` | POST | `/utilities/upload_image` | users | Disabled | `external_access = false`: not reachable from outside |
-| `webhooks` | POST | `/hpbc/webhook_statusCallbackUrl` | none (verified in stack) | Webhook: HPBC bearer token | request history 100 |
-| `webhooks` | POST | `/hpbc/webhook_statusCallbackUrl_Error` | none (verified in stack) | Webhook: HPBC bearer token | request history 100 |
-| `webhooks` | POST | `/stripe/webhook_payment_confirmation` | none (verified in stack) | Webhook: Stripe signature | request history 1000; 6× `enforce_hidden_fields = false` |
-
-**58 `app` endpoints** are reachable (one more is disabled) and **3 `webhooks`**. The private Swagger spec (`apispec:1pgd39RE`) covers the `app` group and is what the app's client is generated from (`npm run update:openapi`).
+Generated from the Xano mirror on every pipeline run: [[endpoint-matrix]] (as fresh as the last mirror pull). It shows method, path, auth, inferred scope, request history, hidden-fields-off counts, `dblink` inputs and endpoints that append to `chat_messages`. Endpoint-specific rules that the matrix can't show: PIN on any switch into a parent profile (5 tries, then locked; unlock by emailed link); a child gets only redacted `{id, title, approval_state, created_at}` cards for stories awaiting approval and 404 on the story; approve and reject are parent only; alerts are filtered by audience; deleting a profile moves its stories to the primary profile; orders need a Done story (`STORY_NOT_READY`) that isn't awaiting approval.
 
 ## 4. Tables
 
@@ -132,14 +67,7 @@ Exposure by table follows the domains in the generated [[Repos/tomale-rn-test/me
 
 ## 5. Open items before launch
 
-All tracked on [[pre-launch-checklist]]:
-- the `enforce_hidden_fields = true` sweep (199 statements)
-- rate limiting on auth, order and generation endpoints ([[add-per-endpoint-rate-limiting-in-xano]])
-- request history off on token-issuing auth endpoints (`auth/login` keeps 100 today: accepted risk while only test accounts exist, [[keep-request-history-on-auth-endpoints-until-pre-launch]])
-- the 14 precondition messages reading `422`
-- an account-deletion endpoint (App Store requirement)
-- signed URLs for user images: new images are private and signed from the MI cut-over; older ones stay public URLs until the M9 migration ([[serve-signed-image-urls-from-cut-over]], [[migrate-image-storage-to-aws-s3-signed-urls]])
-- the dev/prod Xano branch split ([[use-xano-branches-for-dev-and-prod]])
+All tracked on [[pre-launch-checklist]] §1 (including the hidden-fields sweep, rate limiting on auth and order endpoints, request history on auth endpoints, deleting `conversations/{id}/message`, `POST /conversations` explicit inputs, account deletion, signed URLs, the dev/prod split, removing `google_serviceAccountKey`).
 
 ## 6. Phase 1 close-out (2026-10-23)
 
