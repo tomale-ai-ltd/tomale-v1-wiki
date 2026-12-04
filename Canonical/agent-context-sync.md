@@ -30,7 +30,7 @@ Each rule has one home. Other agents get a copy of it, or a pointer to it, never
 | Copy | Fingerprint at last update | Updated |
 |---|---|---|
 | Xano AGENTS.md | 0d0dcc7ca396 | 2026-12-04 (pasted by Kyle after PU-2026-12-04-03 changed the §3 block) |
-| Cursor tomale-api.mdc | 021d90962fb0 (constitution 1.6.4) | 2026-12-04 (PU-2026-12-01-09 applied; lists checked identical on main `c98296e`) |
+| Cursor tomale-api.mdc | 70f7b57c1318 (constitution 1.7.0) | 2026-12-04 (PU-2026-12-04-18 applied; lists identical on main `fdad023`) |
 
 ## Pipeline rule
 
