@@ -222,6 +222,6 @@
  {
   "date": "2026-12-04",
   "milestone": "MI",
-  "what": "Image gateway first dev deploy fixes: Artifact Registry in bootstrap (PR #17), committed env tfvars and provider locks (PR #18), uptime check host (PR #20)"
+  "what": "Gateway early slice (speckit 003) live in dev and prod: bootstrap applied, deploy fixes (PRs #17, #18, #20, #21), prod promoted with the dev-tested digest, /v1/tts smoke 200 with the Autonoe voice"
  }
 ]

@@ -205,7 +205,7 @@
   "actual_days": 3.2,
   "finished": null,
   "estimate_assumed": false,
-  "note": "G0 26/11; G1 conditional pass 02/12 (gemini-flash-eu-styled); early slice (Terraform, gateway skeleton, /v1/tts) planned and tasked as speckit 003 on 03/12"
+  "note": "G0 26/11; G1 conditional pass 02/12 (gemini-flash-eu-styled, IP-07 done); early slice (speckit 003: Terraform, gateway, HMAC, /v1/tts) live in dev and prod 04/12; next IP-09 image side and Xano Session A"
  },
  {
   "order": 17,
