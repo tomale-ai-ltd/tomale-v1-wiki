@@ -33,7 +33,7 @@ views:
       - property: target
         direction: ASC
     columnSize:
-      note.title: 677
+      note.title: 731
       note.status: 97
   - type: table
     name: Done
