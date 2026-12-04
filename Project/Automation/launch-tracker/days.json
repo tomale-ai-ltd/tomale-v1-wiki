@@ -122,7 +122,7 @@
  {
   "date": "2026-12-02",
   "delivered": 0.4,
-  "milestones": "MI",
+  "milestones": "MI, M4",
   "headline": "G1 passed: Gemini with style-matched portraits beat OpenAI on character consistency and is now the chosen image setup"
  },
  {
@@ -130,5 +130,11 @@
   "delivered": 2.9,
   "milestones": "M4, MI",
   "headline": "Story creation is wired to the live backend end to end, and read-aloud's move to Google has its full plan"
+ },
+ {
+  "date": "2026-12-04",
+  "delivered": 0.2,
+  "milestones": "M4, MI",
+  "headline": "Make a story is live: 011 merged after four phone passes and M4 is complete"
  }
 ]

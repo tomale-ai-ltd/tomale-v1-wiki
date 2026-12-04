@@ -200,6 +200,11 @@
   "what": "Kyle's blind ratings, styled Gemini pipeline (PR #12) and eval menu (PR #13); G1 passed conditionally with gemini-flash-eu-styled"
  },
  {
+  "date": "2026-12-02",
+  "milestone": "M4",
+  "what": "011 X11 phonics published (stage graphemes cumulative, the stage's own tricky words); Postman folder 9 built; regression 352/352"
+ },
+ {
   "date": "2026-12-03",
   "milestone": "M4",
   "what": "011 live X5 to X12 wiring built through T047 (37/37 suites green), phone-pass snags S-045 to S-052 and a chat-open crash fixed; only Kyle's phone pass T048 left"
@@ -208,5 +213,15 @@
   "date": "2026-12-03",
   "milestone": "MI",
   "what": "Early gateway slice (Terraform dev and prod, gateway skeleton, HMAC, /v1/tts) specified, clarified, planned and tasked as speckit 003 (38 tasks)"
+ },
+ {
+  "date": "2026-12-04",
+  "milestone": "M4",
+  "what": "011 phone pass signed off 00:26 after fix round 4 (S-065 to S-068, auth/me plan_level); PR #41 rebase-merged to main 00:51, CI green; M4 done"
+ },
+ {
+  "date": "2026-12-04",
+  "milestone": "MI",
+  "what": "Image gateway first dev deploy fixes: Artifact Registry in bootstrap (PR #17), committed env tfvars and provider locks (PR #18), uptime check host (PR #20)"
  }
 ]

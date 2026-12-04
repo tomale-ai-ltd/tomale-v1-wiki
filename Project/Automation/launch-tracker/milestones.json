@@ -83,12 +83,12 @@
   "milestone": "Story creation (011)",
   "est_min": 7,
   "est_max": 10,
-  "status": "in progress",
-  "progress": 0.98,
-  "actual_days": 2.2,
-  "finished": null,
+  "status": "done",
+  "progress": 1,
+  "actual_days": 3.2,
+  "finished": "2026-12-04",
   "estimate_assumed": false,
-  "note": "Roadmap 7–10 days; 47 of 48 tasks done 03/12 (T030–T047 live wiring, snags S-045–S-052 fixed); T048 phone pass is Kyle's"
+  "note": "011 merged 04/12 (PR #41, main c98296e) after four phone passes 03–04/12; snags S-045 to S-068 fixed; estimate 7–10, about 9 working days elapsed (24/11–04/12)"
  },
  {
   "order": 8,
