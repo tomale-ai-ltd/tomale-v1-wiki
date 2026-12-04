@@ -18,3 +18,11 @@
 - Pass 3: steps 1–15 and 33–35 pass; Make my story failed. Real cause (from Metro `[011]` logs): the app posted page_text with no body; Xano requires `{"instant_stories_id": id}` (id is also in the path). Cursor fixing; the S-061 race fix (dd9564b) still stands. S-062 phonics picker e0c69a0, S-063 polish aed1e5c.
 - RS-2026-12-03-01 (proposed): typed client for every request + request-contract test + rule.
 - Kyle: documentation refresh in the morning (big slice).
+
+## 04/12 00:45
+- Round 4: 9bdf50a S-065, 3d451c3 S-066, c968cac S-067, fa608bc + 84c5611 S-068 (auth/me now returns plan_level, subscription_active; locked tiles when item.plan_level > user.plan_level). Xano: phonics exceptions guard + try_catch in story GET (draft 735).
+- Phone pass signed off 04/12 00:26. T048 ticked 4fc79f9. Pre-PR fixes: 9d3d777 (ReadyToastHost mock in main-auth-gate test), 1e2239c (cross-spawn 7.1.2, ws 7.5.14 / 8.23.0 overrides for GHSA-ghv9-86vm-4v8m and GHSA-37g9-w4hg-h9qr, exact-version minimumReleaseAge excludes).
+- PR #41 open, CI green. Kyle merges.
+- Morning: vault close-out + documentation refresh (CURRENT, roadmap M4, backend-xano, security-model incl. auth/me fields and new endpoints, test-suite, story-creation-flow, snags, PUs, RS for the merge).
+- Also morning: Renovate PRs #36 (monthly group, failing), #37/#38 (actions v7 majors, failing), #39 (node-forge 1.4.4 security, failing; we pin 1.4.3), #40 (Node 26 major: leave/close, deliberate decision). #35 Node 22.23.5 green (merge after #41).
+- 04/12 00:51: PR #41 rebase-merged into main (Kyle). M4 / 011 delivered.
