@@ -5,7 +5,7 @@ project: tomale-rn-v1
 status: current
 version: 2.1
 date: 2026-10-28
-last_verified: 2026-11-24
+last_verified: 2026-12-04
 owner: vault
 related:
   - "[[backend-xano]]"
@@ -138,7 +138,7 @@ All tracked on [[pre-launch-checklist]]:
 - request history off on token-issuing auth endpoints (`auth/login` keeps 100 today: accepted risk while only test accounts exist, [[keep-request-history-on-auth-endpoints-until-pre-launch]])
 - the 14 precondition messages reading `422`
 - an account-deletion endpoint (App Store requirement)
-- signed URLs for user images (all images are public URLs today, [[migrate-image-storage-to-aws-s3-signed-urls]])
+- signed URLs for user images: new images are private and signed from the MI cut-over; older ones stay public URLs until the M9 migration ([[serve-signed-image-urls-from-cut-over]], [[migrate-image-storage-to-aws-s3-signed-urls]])
 - the dev/prod Xano branch split ([[use-xano-branches-for-dev-and-prod]])
 
 ## 6. Phase 1 close-out (2026-10-23)

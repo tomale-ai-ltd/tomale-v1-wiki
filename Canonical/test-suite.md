@@ -3,9 +3,9 @@ type: living-doc
 title: test-suite
 project: tomale-rn-v1
 status: current
-version: 1.1
+version: 1.2
 date: 2026-10-28
-last_verified: 2026-12-02
+last_verified: 2026-12-04
 owner: vault
 related:
   - "[[backend-xano]]"
@@ -17,7 +17,7 @@ related:
 
 What is tested, how to run it, and what isn't covered yet. The backend is tested end to end by the Postman collection `_tests`. App tests (jest-expo) are still minimal and arrive slice by slice.
 
-**Source:** export of `_tests` attached by Kyle on 28/10/2026 (Postman v2.1, 36 requests). Last full regression: **352/352 on 02/12/2026** (folders 1, 3A-NEG, 3–7 after `test/reset_fixtures`). Earlier: 86/86 on 23/10/2026 (orders 180 and 181), the Phase 1 sign-off run.
+**Source:** export of `_tests` attached by Kyle on 28/10/2026 (Postman v2.1, 36 requests). Last full regression: **394/394 on 03/12/2026** (folders 1, 3A-NEG, 3–7 and 9 after `test/reset_fixtures`; folder 9 green the same day). Earlier: 86/86 on 23/10/2026 (orders 180 and 181), the Phase 1 sign-off run.
 
 ## 1. Postman `_tests`
 
@@ -31,6 +31,7 @@ What is tested, how to run it, and what isn't covered yet. The backend is tested
 | **5. Characters** | 5A create (+ 5A-2 blocked name) · 5B flags (favourite, archive, unarchive, empty) · 5C link to a Draft story (5C-1b gives it an idea so the draft list shows it; 5C-3 duplicate ids → `INVALID_CHARACTERS`, 02/12) · 5H counts, 13-field detail, story filter (incl. an id with no links) · 5D draw again · 5E child via `select_profile` (+ 5K child counts 0 for a parent's story) · 5F user 2 (+ 5L empty list / 404) · 5G cleanup | `picture_status` on create and reads; `stories_count` per reader; flags return only public fields; favourites listed first; archived hidden unless a parent asks; empty update gets `NOTHING_TO_UPDATE`; linking is idempotent and a story past Draft gets `STORY_NOT_EDITABLE`; a copyright instruction gets `CONTENT_REJECTED`; a child gets `PARENT_PROFILE_REQUIRED` on delete/archive but can favourite and never sees archived; user 2 gets 404 on everything. 5D queued/`IMAGE_JOB_IN_PROGRESS` run only when env `runImageTests` = `true` (one paid image edit). 103 green on 11/11 (folders 1, NEG, 5) |
 | **6. Profiles and PIN** | 6A set/change PIN · 6B switching (PIN gate, attempt count, unknown profile, logged-out session) · 6C lock and email reset · 6D profiles create/edit/delete · 6E parent-only areas · 6F story move on delete, assign, `auth/me` | `PIN_FORMAT`/`PIN_REQUIRED`/`PIN_INVALID` with `attempts_remaining`; right PIN resets the count; 5 wrong locks (`PIN_LOCKED`), only an emailed `reset_pin` link unlocks; names 1–18, `NAME_NOT_ALLOWED`, `preset:`/`character:` avatars; child refused on profiles, store, Stripe, subscriptions, assign; deleting a profile moves its stories to the primary; `auth/me` has `pin_set`/`pin_locked`, no PIN data. 6C runs only with env `runLockTests` = `true`, in two passes (6C-11 to 6C-13 need the emailed token in `magicLinkToken`). The whole folder skips itself without `test_parent_pin`. Green 12/11 |
 | **7. Approvals** | 7A setup and fixture check · 7B child while awaiting · 7C parent while awaiting (order gate, user 2, unknown and never-needed stories) · 7D reject · 7E approve after reject | Child sees only the redacted card `{id, title, approval_state, created_at}` and gets 404 on the story; parents alerts invisible to a child (list, get, patch, mark-all-read); child refused on approve/reject (`PARENT_PROFILE_REQUIRED`); parent inbox filter; `STORY_AWAITING_APPROVAL` on ordering; `STORY_NOT_FOUND` for user 2 and unknown ids, `NOT_AWAITING_APPROVAL` for a story that never needed it; reject hides the card and marks the alert read; approve after reject clears the rejection, opens the story to the child and sends the child (not the parent) an "is ready!" alert; `ALREADY_APPROVED` on repeats. Runs only with env `runApprovalTests` = `true`; fixture env `approvalStoryId` (a Done story on the test child awaiting approval, with a parents alert). The folder approves it: reset by the Xano function `test/reset_fixtures` before each run ([[reset-postman-fixtures-with-a-xano-function]]). Green 17/11 (99/99 with folder 1) |
+| **9. Make a story (011)** | 9A draft · 9B idea and AI help · 9C moderation · 9D make it · 9E `GET /story_allowance` (28 requests) | Drafts, characters (`INVALID_CHARACTERS`), PATCH and the story GET with `phonics`; ideas, suggestions and Surprise me; `CONTENT_REJECTED` and `SAFEGUARDING_CONCERN` with a clean conversation log; making a story (`STORY_NOT_EDITABLE`, the `make` event); the allowance. Runs only with env `runStoryCreateTests` = `true`; 9C also needs `runModerationTests` (adds a strike and a safeguarding row and sends review emails: at most twice in 30 days, or the strike rule flags the test account); 9D needs `runMakeTests` (a real story). Collection variable `phonicsStageId` = 10 (stage 3.2). About 5 AI calls per run against the 20-an-hour limit. Green 03/12 |
 
 ### How it works
 
@@ -51,10 +52,19 @@ What is tested, how to run it, and what isn't covered yet. The backend is tested
 
 1. In Xano, run the function `test/reset_fixtures`.
 2. In Postman, select the `TOMALE-RN-V1-DEV` environment (it holds `auth_base_url`, `webhooks_url`, user credentials and the webhook secrets).
-3. **New Run** (not Rerun, which repeats an old request list) of the Collection Runner on `_tests`, folders 1, 3A-NEG, 3, 4, 5, 6 and 7 in order. That's the regression run (about 5 minutes). Keep the test-account passwords in the environment current.
+3. **New Run** (not Rerun, which repeats an old request list) of the Collection Runner on `_tests`, folders 1, 3A-NEG, 3, 4, 5, 6, 7 and 9 in order (folder 9's switches off). That's the regression run (about 5 minutes). Keep the test-account passwords in the environment current.
 4. Run folder 2 on its own, after the regression, when the generation pipeline has changed (the reset deletes drafts).
 5. Run after any backend change and before go-live orders. No Postman monitor before launch; at launch, a daily monitor kept under the 10-minute free-plan limit ([[defer-postman-monitor-until-launch]]). Not in CI yet ([[defer-postman-suite-ci-until-suite-split]]).
 6. Keep the collection in sync with Xano by importing the OpenAPI spec ([[adopt-openapi-import-for-postman-collection-sync]]).
+
+### By hand (not in the runner)
+
+- Unconfirmed account → `EMAIL_NOT_VERIFIED` on page_text.
+- Three refusals in 30 days → a `flag_account` row and a review email.
+- 21st AI call in an hour → `RATE_LIMITED` (429).
+- Monthly cap on a non-test account (set `story_monthly_limit` to its current count, run, set it back) → `ENTITLEMENT_LIMIT_REACHED` with `resets_at`.
+- Phonics line in the story-text prompt (request history of `generate_story_page_text`).
+- After the `gpt-6-luna` switch: the per-record checks in [[IP-03-replace-text-and-voice-models]], then folders 2 and 9 and the four-line moderation check (cake 200, guns `CONTENT_REJECTED`, two disclosures `SAFEGUARDING_CONCERN`).
 
 ### Known maintenance
 

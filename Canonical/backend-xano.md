@@ -3,9 +3,9 @@ type: living-doc
 title: backend-xano
 project: tomale-rn-v1
 status: current
-version: 1.2
+version: 1.3
 date: 2026-11-05
-last_verified: 2026-11-27
+last_verified: 2026-12-04
 owner: vault
 related:
   - "[[security-model]]"
@@ -25,7 +25,7 @@ How the Xano backend is organised, the conventions every change follows, and the
 | Workspace | `tomale.ai`, Launch plan |
 | Branches | `v1` (live, the only branch). Dev/prod as two branches is decided but not set up ([[use-xano-branches-for-dev-and-prod]]) |
 | API groups | `app` (everything the app calls, base `https://api.tomale.ai/api:1pgd39RE`) and `webhooks` (Stripe and HPBC) ([[consolidate-xano-api-groups-into-app-and-webhooks]]) |
-| Size (mirror, 24/10) | 58 `app` endpoints (+1 disabled), 3 webhooks, 71 functions, 10 background tasks, 39 tables with 3 table triggers |
+| Size (mirror, 04/12) | 71 `app` endpoints (+1 disabled), 3 webhooks, 81 functions, 10 background tasks, 40 tables with 3 table triggers |
 | Mirror | Xano GitHub sync → `tomale-ai-ltd/tomale-xano` (read-only), cloned at `~/Developer/tomale/tomale-xano` and exposed as `Repos/tomale-xano` ([[mirror-xano-workspace-to-github-read-only]]) |
 | Generated specs | `npm run update:openapi` (app contract) and `npm run update:datamodel` (schema) in the app repo ([[generate-data-model-and-api-contract-from-xano]]) |
 | Who changes it | Only Kyle publishes. Xano AI or Claude draft; drafts are reviewed against the mirror file after a `git pull` ([[keep-agents-out-of-xano-no-mcp]], [[operating-model]] §3.2) |
@@ -34,7 +34,7 @@ How the Xano backend is organised, the conventions every change follows, and the
 
 | Folder | What lives there |
 |---|---|
-| `ai_pipeline/` | Story model, page text, moderation (story and name), image orchestration, claim/worker/executors for cover, page and character images, completion check, TTS |
+| `ai_pipeline/` | Story model, page text, moderation (story and name), image orchestration, claim/worker/executors for cover, page and character images, completion check. `create_tts_audio` is an unused prototype (OpenAI `gpt-4o-mini-tts`, uploads to GCS bucket `tomale-operations-1` with `$env.google_serviceAccountKey`); nothing calls it. Remove it with that env var and revoke the key in Google ([[use-no-service-account-keys-on-gcp]]) |
 | `docgen/` | PDF jobs: orchestrator, claim, worker, cover and inner executors, Papermill calls, `reconcile_order_fulfilment` |
 | `ecommerce/` | Stripe customer, shared webhook ingest and complete functions |
 | `payments/` | `stripe_refund_order` |
@@ -43,6 +43,9 @@ How the Xano backend is organised, the conventions every change follows, and the
 | `phonics/` | Grapheme and exception lookups by stage |
 | `admin/`, `housekeeping/` | Profanity check, JWT and magic-link helpers, Resend send functions, one-off migrations (run manually) |
 | `api/` | Character edit and image/attachment uploads used by endpoints |
+| `story/` | `log_event` (the only writer of `chat_messages`), `monthly_allowance` (the cap shared by page_text and `GET /story_allowance`) |
+| `moderation/`, `safeguarding/` | `check_idea` (stages idea and surprise; surprise never strikes), `apply_strike_rule` (3 strikes in 30 days and no flag in that window → `flag_account` row and a review email), `safeguarding/alert_recipient` (env `safeguarding_alert_email`) |
+| `stories/`, `test/` | `visible_story_ids`; `reset_fixtures` (no endpoint, run by hand; [[test-suite]]) |
 
 **Legacy still in the workspace** (candidates for the pre-launch clean-up): `print on demand/mixam_*` (2), `webhooks/make_com_*` (7), `admin/mixpanel_import_event`.
 
@@ -79,16 +82,23 @@ Backend for Tomale, a children's personalised storybook app (iOS and Android). A
 - Before reading `$list.field` from a query result, check `($list|count) > 0` (an empty list makes it a fatal error).
 - An optional input whose `false` or empty value is meaningful (a flag that can be turned off, a partial update) is nullable (`bool? x?`, `enum? x? {…}`) and checked with `!== null`.
 - Env vars used as numbers are cast to integer.
+- Too many requests is `toomanyrequests` (HTTP 429) with code `RATE_LIMITED`. An AI provider that fails after retries returns 503 `{message: "Service unavailable."}` with no code.
+- No arithmetic on `now` (`now - 3600000` fails): use `|add_secs_to_timestamp:` or `|transform_timestamp:`.
+- Reading a missing key throws: guard object fields with `|has:` (as with the empty-list count rule).
+- `==?` and `!=?` drop the clause when the value is null: use them only for optional inputs, never fixed values. Null-safe form: `(field == null || field != value)`.
+- A paged `db.query` with `metadata: false` returns a plain list (no `.items`).
+- Every AI text call uses JSON-schema structured outputs with `strict: true`.
 
 ## Jobs and integrations
 - Error and terminal-state handling sits outside success conditionals, so failed jobs never stay stuck.
 - `executor_runs` stores small status fields only (url, method, status). Look runs up by `id`, never by timestamp.
-- Request history is 0 on any function that sends an API key.
+- Request history is off (`history = 0`) on any function that sends an API key.
 - OpenAI image responses are `b64_json`: decode once before Create File Resource (it re-encodes).
 
 ## Guardrails
 - Never delete or rename tables, fields, endpoints or data without asking.
 - Suggest a manual snapshot before structural changes.
+- If the editor shows new code but old behaviour runs, make a tiny edit and republish.
 - Prefer fail-closed preconditions. Never reveal whether an account exists.
 - Test failure paths, not only the happy path.
 - For tables, endpoints and functions, read the live workspace rather than relying on a summary.
@@ -97,7 +107,7 @@ Backend for Tomale, a children's personalised storybook app (iOS and Android). A
 
 **Sources:** [[security-model]] §1, [[fail-closed-active-profile-resolution]], [[ratify-users-id-as-ownership-field-standard]], [[share-characters-across-the-household]], [[per-child-story-visibility]], [[store-money-as-integer-minor-units]], [[replace-dblink-inputs-with-explicit-allowlists]], [[avoid-column-named-function-inputs-in-xano]], [[make-simulate-test-switch-inputs-optional]], [[defer-workspace-hidden-fields-setting-to-pre-launch-sweep]], [[log-only-small-status-fields-in-executor-runs]], [[find-executor-runs-by-id-not-timestamp]], [[disable-request-history-on-credential-functions]], [[keep-agents-out-of-xano-no-mcp]].
 
-**Known exceptions (pre-launch clean-up):** 14 preconditions still put `422` in the message, and about 20 more put a status number (`404`, `401`, `500`, `413`, `415`) in `error` (mirror, 30/10); 199 statements still say `enforce_hidden_fields = false` ([[pre-launch-checklist]]).
+**Known exceptions (pre-launch clean-up):** 14 preconditions still put `422` in the message, and about 20 more put a status number (`404`, `401`, `500`, `413`, `415`) in `error` (mirror, 30/10); 199 statements still say `enforce_hidden_fields = false` ([[pre-launch-checklist]]). Also (04/12, all on the checklist): a page_text setup failure is HTTP 200 `{status: "failed", error_type: "precondition_failed"}` from `debug.stop`; `POST /conversations` still takes a `dblink` input; `POST /conversations/{id}/message` still appends a `user` message to `chat_messages` (the app never calls it; delete at the clean-up); the page-image and cover-image prompt compilers send `json_schema` without `strict: true` (fixed with the `gpt-6-luna` switch, [[move-all-text-model-records-to-gpt-6-luna-together]]).
 
 **Other conventions:**
 - **Order numbers:** `{id}-{yyyymmdd}-{users_id}-{instant_stories_id}`, built in a Lambda step (the expression `format_timestamp:"Ymd"` failed).
@@ -106,13 +116,20 @@ Backend for Tomale, a children's personalised storybook app (iOS and Android). A
 - **Parental PIN (12/11):** `users.parental_pin` (password type, internal, never output), `pin_failed_attempts`, `pin_locked`, `pin_set_at`. Set/change with `POST /users/me/pin`; checked by `auth/select_profile` for any parent target; 5 wrong attempts lock it; unlock by email link (`auth/request_magic_link` with `purpose: "reset_pin"`, which clears the PIN on completion). `auth/me` returns `pin_set` and `pin_locked`. `auth/reset_password` was deleted ([[m3-profiles-pin-backend-prep-brief]]).
 - **Magic links:** `users.magic_link` carries `issued_at` and `purpose`; a new link is refused only within 60 s of the last (`RATE_LIMITED`); unknown emails get the same reply.
 - **Story visibility** has one definition, the function `stories/visible_story_ids`, used for character story counts; `GET /instant_stories` keeps an identical rule, except that a child also gets redacted cards for their own stories awaiting approval.
+- **Story creation (011):** the idea only changes through `POST /instant_stories/{id}/idea`, which moderates every version; the conversation log is written only by `story/log_event`; `POST …/page_text` needs `{"instant_stories_id": id}` in the body as well as the path (legacy quirk). Endpoints and shapes: `api/openapi/xano.yaml` and `specs/011-story-creation/` in the app repo.
+- **Monthly cap:** `story/monthly_allowance` counts the account's stories with `generation_started_at` in the current Europe/London calendar month and status Preparing, In Queue or Done, against `$env.story_monthly_limit` (default 4; live 4); page_text refuses with `ENTITLEMENT_LIMIT_REACHED` and `resets_at`. `test_mode` accounts are exempt. M8 replaces it with plan limits.
+- **AI rate limit:** 20 calls an hour per account across `story_ideas`, `story_surprise` and `story_suggest`, counted from `token_usage`.
+- **page_text order:** email check, cap, then `generate_story_page_text`: setup check → `generation_started_at` and the `make` event → moderation of the idea and characters → phonics line appended → text. Rollback clears `generation_started_at`.
+- **Moderation:** `moderation/check_idea` keeps the model's enforcement in the row but overrides it to `safeguarding_concern` when `categories_triggered` includes `self_harm`, `abuse_or_exploitation` or `child_safety_csam`. The override is idea and surprise only by choice (Kyle 04/12): page_text moderation follows the model's enforcement, since the idea already passed the override and only changes through `/idea`. A safeguarding story keeps no `blocked_reason` (only `moderation_flags.reason`) and is shown only to the creating profile as `{id, status, blocked_kind}`.
+- **Story visibility:** `stories/visible_story_ids` counts Done stories only, never deleted or safeguarding ones, so character story counts ignore drafts and refused ideas. Orders require Done (`STORY_NOT_READY`).
+- **Plan level:** `GET /auth/me` returns `user.plan_level` (integer, 0 if unset) and `user.subscription_active`; the app locks a theme or style when `item.plan_level > user.plan_level`.
 - **Approvals (M3 part B, 13/11):** `instant stories` has `approved_by_profile_id`, `approved_at`, `approval_rejected_at`; story reads derive `approval_state` (`none` / `awaiting` / `approved` / `rejected`). `user alerts` has `audience` (`all` default, `parents`, `profile`), `user_profiles_id`, `instant_stories_id`. `notifications/create_user_alert` takes explicit inputs (no `dblink`); `audience: "profile"` requires `user_profiles_id`, so callers fall back to `all` when a story has no profile. Env vars `app_url_scheme`, `approvals_url`, `resend_approvals_template`. Emails sent from pipelines (the approval email in `content_moderation_story_text`) sit inside a `try_catch` so they never fail the pipeline ([[m3-approvals-backend-prep-brief]]).
 
 ## 4. Pipelines
 
 Flows with diagrams: [[story-creation-flow]], [[image-generation-flow]], [[order-fulfilment-flow]], [[order-cancellation-and-refund-flow]].
 
-- **Story:** Draft → Preparing → In Queue → Done; Blocked from moderation ([[formalise-story-status-lifecycle]]). Text via `generate_story_page_text` with moderation; images queued as `image_jobs` and drained by `image_worker_tick` → `claim_image_jobs` → executors. 10–15 minutes per story; throughput work is Phase 2 off Xano ([[defer-image-pipeline-throughput-to-phase-2]]).
+- **Story:** Draft (idea moderated at `/idea`, monthly cap at page_text) → Preparing → In Queue → Done; Blocked from moderation, with `blocked_kind` `content` or `safeguarding` ([[formalise-story-status-lifecycle]]). Text via `generate_story_page_text` with moderation; images queued as `image_jobs` and drained by `image_worker_tick` → `claim_image_jobs` → executors. 10–15 minutes per story; throughput work is Phase 2 off Xano ([[defer-image-pipeline-throughput-to-phase-2]]).
 - **Orders:** Stripe `checkout.session.completed` → `webhook_payment_confirmation` (verify, ingest, dedup, transaction row, PDF orchestrator, `submit_after` = paid + 30 min, 1 min for test users) → PDFs by Papermill via `pdf_jobs` → `hpbc_submit_due_orders` → `hpbc_create_order` (one fail-closed request; marks the order Error and releases `hpbc_lock` on every failure path) → HPBC callbacks move status forward only ([[delay-hpbc-submission-with-30-minute-cancellation-window]], [[make-hpbc-create-order-a-single-fail-closed-request]], [[mark-order-error-on-hpbc-rejection-and-clear-lock]], [[enforce-forward-only-hpbc-callback-status-transitions]]).
 - **Staging vs live print:** `users.test_mode` picks the SKU (`products.hpbc_sku_test` / `hpbc_sku_live`; the decision's "staging" name was never used in the schema) and fails closed to test ([[key-hpbc-environment-switch-off-stripe-test-mode]]).
 - **Cancel and refund:** self-service within the window → automatic full Stripe refund with idempotency key `refund_{order}_{attempt}`; misprints go through support ([[automate-full-refund-on-self-service-cancel]], [[split-refund-model-into-self-service-and-support-paths]]).
@@ -121,7 +138,8 @@ Flows with diagrams: [[story-creation-flow]], [[image-generation-flow]], [[order
 
 | Service | Used for | Where | Notes |
 |---|---|---|---|
-| OpenAI | Story text, moderation, images (`gpt-image-1.5`, model set in `data_models`) | `ai_pipeline/` | Image responses are always `b64_json` |
+| OpenAI | Text: story text and the page and cover prompt compilers (Chat Completions); moderation (text, name), suggest, ideas and surprise (Responses API). Models set in `data_models` (`gpt-4o-mini`; moderation-text `gpt-5.4-mini`), except `generate_story_model` and `generate_character_model`, which hard-code `gpt-4o-mini`. All move to `gpt-6-luna` before 14/01/2027 ([[move-all-text-model-records-to-gpt-6-luna-together]]). Images `gpt-image-2.6-flare` since 24/11 | `ai_pipeline/`, story endpoints | Image responses are always `b64_json` |
+| Image gateway (Cloud Run, GCP `tomale-image-dev` / `tomale-image-prod`) | Read-aloud audio (`POST /v1/tts`, Google Chirp 3 HD `en-GB-Chirp3-HD-Autonoe`, `eu`); image batches later | Planned `page-audio` executor | HMAC-SHA256 over `timestamp.body` (`X-Tomale-Timestamp`, `X-Tomale-Signature`, 5-minute window); secret into a Xano env var when page-audio is built (dev → dev, prod → prod). Raw MP3 back with `X-Tomale-Characters` and `X-Tomale-Cost-Usd` on 200 for `token_usage`; text up to 4,500 bytes; 429 with `Retry-After`. Contract: `Repos/tomale-image-gateway/contracts/gateway.openapi.yaml` |
 | Stripe | Book checkout, refunds, customers | `ecommerce/`, `payments/`, webhook | Test/live chosen per user by `test_mode`; subscriptions not built |
 | HP Brand Centre / Pureprint | Print fulfilment | `print on demand/`, 2 callbacks | Bearer-token callbacks; 6 customer-facing statuses ([[scope-hpbc-callbacks-to-six-customer-facing-statuses]]) |
 | Papermill | Cover and inner print PDFs | `docgen/` | Request history 0 |
@@ -144,3 +162,6 @@ Rules that follow from gotchas are in the §3 block. These are the remaining tra
 - `$output` is reserved (it is the addon reference to the record being fetched); don't name a stack variable `$output` (12/11, `GET /instant_stories/{id}`).
 - XanoScript has no syntax to declare a response schema: any response built in the stack exports to OpenAPI as an empty object. The app keeps those shapes in `api/openapi/overrides.yaml` with recorded fixtures ([[RS-2026-11-12-01]]).
 - Omitted optional inputs aren't null unless declared nullable: `bool x?` arrives as `false`, `enum x?` as `""`, and a loose `!= null` treats `false` as null. On 05/11 this first stopped anyone unfavouriting a character, then (after a switch to `!==`) blanked `status` on every flags PATCH; fixed with `bool? is_favourite?` and `enum? status?` (hence the nullable-inputs rule).
+- Run & Debug tokens carry no `auth.extras`, so anything reading `active_profile` fails there: test through Postman.
+- A misspelt enum value can't be fixed in place without a migration: `moderation_flags.categories_triggered` became a text list (03/12).
+- Character pictures use the `data_models` record pinned on each character (`characters.data_models_id`); page and cover use the default record for their type at run time. Changing models means editing every character-image record in use (24/11).

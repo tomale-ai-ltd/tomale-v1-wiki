@@ -3,9 +3,9 @@ type: prd
 title: PRD-Image-Pipeline
 project: tomale-rn-v1
 status: draft
-version: 0.1
+version: 0.2
 date: 2026-11-24
-last_verified: 2026-11-24
+last_verified: 2026-12-04
 owner: vault
 features:
   - F-story-generation
@@ -53,13 +53,14 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 - Output moderation.
 - The golden set and evaluation harness.
 - Terraform, observability and runbooks.
-- Replacing the other OpenAI models that shut down before launch (`gpt-4o-mini` 14/01, `gpt-4o-mini-tts` 6/01): [[IP-03-replace-text-and-voice-models]].
+- Replacing the other OpenAI models that shut down before launch ([[IP-03-replace-text-and-voice-models]]): `gpt-4o-mini-tts` (6/01) by Google Cloud Text-to-Speech (Chirp 3 HD, en-GB, `eu` endpoint) behind the gateway's `POST /v1/tts`, signed with the same HMAC as the image jobs; the gateway calls Google with its own service identity, no keys ([[read-stories-aloud-with-google-tts-through-the-gateway]]). `gpt-4o-mini` (14/01) by `gpt-6-luna` in Xano for every text record ([[move-all-text-model-records-to-gpt-6-luna-together]]).
+- **Early slice (done 04/12):** GCP Terraform (dev and prod), the gateway skeleton, HMAC and `/v1/tts`, live in dev and prod ([[ip-08-09-early-slice-brief]], speckit 003 in the gateway repo).
 
 **Out:**
 - LoRA training.
 - A/B testing (offline shadow comparison only).
 - Parent-uploaded photos as references.
-- Changes to Papermill (it keeps the cover title overlay with per-template fonts), print partners or app UI.
+- Changes to Papermill (it keeps the cover title overlay with per-template fonts), print partners or app UI. One exception: the app refreshes expired signed image links (RS-2026-12-01-01).
 - Upscaling, until a printed proof shows it's needed.
 - Self-hosted open models before launch.
 
@@ -76,7 +77,7 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 | R7 | Secure storage, access via Xano and the app | Must | Private S3, CloudFront OAC, signer Lambda; Cloud Run → AWS through OIDC federation, no stored AWS keys; no GCP service account keys: ADC for people, Workload Identity Federation for CI and services ([[use-no-service-account-keys-on-gcp]]) | Security review, IAM Access Analyzer |
 | R8 | Highly available and resilient | Must | Cloud Tasks retries, task name = job id and attempt, terminal-failure callback, idempotent webhook, fallback record | Chaos tests |
 | R9 | Style, page plot and characters captured | Must | Style sample image and style prompt; compiler output {subject, background, composition} | VLM judge |
-| R10 | Content guidelines, including children | Must | `personGeneration`, provider filters, Rekognition, VLM guideline check, mapped to `moderation-image` enforcement | Red-team prompt set; G0 |
+| R10 | Content guidelines, including children | Must | `personGeneration`, provider filters, Rekognition, VLM guideline check, mapped to `moderation-image` enforcement. A borderline verdict triggers one regeneration inside the worker in the same attempt; still borderline → the job ends `error_terminal` with `MODERATION_BLOCKED`. `complete` only with enforcement `none`; no borderline image reaches a story or goes to parental approval | Red-team prompt set; G0 |
 | R11 | All tier 0 and 1 art styles | Must | Style reference and prompt per `artwork_style` | Golden set covers every style |
 | N1 | No inconsistent characters | Must not | R3 plus the repair pass on flagged pages | Bleed and consistency thresholds |
 | N2 | No attribute bleed | Must not | One labelled reference per character, max 4 per image, bleed check in the judge | Bleed rate ≤ baseline |
@@ -90,13 +91,13 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 ## 5. Contract (unchanged for the app)
 
 - `image_jobs` stays the interface. The only additions are status `dispatched`, and a storage key on the target record next to the native image field.
-- The app reads image URLs as today; Xano fills them from the signer.
+- New images live only in private S3 from cut-over: Xano stores the key and returns 1-hour CloudFront signed URLs, reading both cases (S3 key → sign; otherwise the native URL) until M9 migrates older images. The app refreshes expired links ([[serve-signed-image-urls-from-cut-over]]).
 - `data_models` records select the provider. One default per type; an OpenAI record stays as the fallback.
 
 ## 6. Gates (acceptance)
 
 - **G0 child-image policy:** under 2% child-filter blocks over 50 chibi child pages on `eu`, else escalate (allowlisting, fallback, Option B) ([[IP-02-child-image-policy-spike]]).
-- **G1 quality:** the chosen model and settings score at least the baseline on blind human consistency, have a bleed rate no worse than baseline, and reach ≥ 90% VLM attribute accuracy on the golden set ([[IP-07-model-bake-off]]).
+- **G1 quality:** the chosen model and settings score at least the baseline on blind human consistency, have a bleed rate no worse than baseline, and ([[IP-07-model-bake-off]]). **Passed conditionally 02/12 (Kyle)** with `gemini-flash-eu-styled` (styled portraits by image-to-image from the master, style text first). Conditions: stray-text and extra-limb check before parents see images ([[IP-09-gateway-and-worker]]); Pastel chalk prompt tweak checked in shadow mode ([[IP-11-shadow-mode]]); style gap 0.54 accepted against the 0.5 rule; the 90% VLM attribute threshold dropped.
 - **G2 live:** book p95 under 3 minutes at 20 concurrent books, no lost or duplicate jobs, chaos tests converge, no high security findings, printed proof approved, rollback drilled in under 5 minutes.
 - **G3 character pictures:** the same eval on portraits before the character executor moves.
 
@@ -111,7 +112,8 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 
 | Risk | Mitigation |
 |---|---|
-| OpenAI shutdowns: images 1/12, TTS 6/01, gpt-4o-mini 14/01 | Session 0 this week; IP-03 in Session A |
+| OpenAI shutdowns: TTS 6/01, gpt-4o-mini 14/01 (images done in Session 0, 24/11) | TTS through the gateway (live 04/12); text to `gpt-6-luna` as soon as possible (IP-03) |
+| Stray text and extra limbs in Gemini images | No-text-unless-asked prompt rule and an automatic check in moderation (IP-09) |
 | Child filter blocks chibi children; no published allowlist route | G0 on day 1; request allowlisting through the Startup Success Manager; OpenAI fallback; Option B post-launch |
 | 429s on dynamic shared quota | Cloud Tasks rate caps and backoff; overflow to the fallback |
 | Flash Image retires from 28/05/2027 | Provider adapters; plan the move to the successor in Q2 2027 |
@@ -124,7 +126,11 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 
 - [[repoint-image-models-to-gpt-image-2-6-before-shutdown]]
 - [[generate-story-images-through-a-cloud-run-gateway-with-xano-callbacks]]
-- [[use-gemini-3-1-flash-image-on-vertex-eu-for-story-images]] (waits for G1)
+- [[use-gemini-3-1-flash-image-on-vertex-eu-for-story-images]] (G1 conditional pass 02/12)
+- [[regenerate-borderline-images-then-fail]]
+- [[serve-signed-image-urls-from-cut-over]]
+- [[read-stories-aloud-with-google-tts-through-the-gateway]]
+- [[move-all-text-model-records-to-gpt-6-luna-together]]
 - [[keep-openai-image-record-as-fallback-provider]]
 - [[sign-image-urls-with-a-lambda-signer-behind-cloudfront]]
 - [[moderate-generated-images-in-three-layers]]
@@ -136,5 +142,6 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 
 - Is a Vertex allowlisting route for child content needed? Depends on G0.
 - Does the Startup Success Manager or AWS Activate contact have a credit-funded partner offer?
-- `gpt-6-luna` vs Gemini for Xano's own text calls (moderation, story text, chat), and the TTS replacement: decided in IP-03.
+- ~~The TTS replacement~~: decided 03/12 (Google TTS through the gateway). Text calls: `gpt-6-luna` now (04/12); Google through the gateway stays backlog, to consider before the credits end 30/06/2027.
+- EU processing of read-aloud text by Google Cloud TTS (`eu` multi-region, checked 03/12): covered in the DPIA.
 - Do generated character pictures, processed in the EU, need any new wording in the DPIA or Privacy Notice?

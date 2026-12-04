@@ -35,6 +35,8 @@ Kyle (29/10): the phonics data, endpoints and functions already exist, and the t
 
 ## Trade-offs accepted
 
+- (02/12) V1 asks the AI to prefer taught graphemes up to and including the stage, plus the stage's own tricky words; untaught words can appear and the parent helps. The app shows only the stage's new sounds ([[v2-backlog]] has the reader marking and the printed phonics page).
+
 No guarantee that every word is decodable at the chosen stage; the prompt steers it. Small additions to Slice 200 (cards, one field, prompt section).
 
 ## Related notes

@@ -3,9 +3,9 @@ type: living-doc
 title: v2-backlog
 project: tomale-rn-v1
 status: current
-version: 1.0
+version: 1.1
 date: 2026-10-29
-last_verified: 2026-11-05
+last_verified: 2026-12-04
 owner: vault
 related:
   - "[[v1-feature-map]]"
@@ -85,3 +85,5 @@ Grouped by feature id from [[v1-feature-map]]. **Why later** gives the reason or
 | Push notifications | F-notifications | [[defer-push-notifications-until-post-v1]] | [[v1-feature-map]] |
 | Phonics progress tracking and assessment (per child, through a scheme) | F-phonics | V1 only uses phonics to shape story text; keeps V1 out of edtech | [[add-phonics-focus-to-story-creation]] |
 | Automated decodability check on generated text | F-phonics | Prompt-only in V1 | [[PRD-Chatbot-Story-Conversations]] |
+| Show untaught words differently in the reader (needs the decodability check): words with graphemes beyond the story's stage, and tricky words, marked for the parent | F-phonics | Prompt-only in V1, so some untaught words slip through | [[PRD-E-Reader]] |
+| Papermill phonics page in the printed book: phonemes, graphemes, GPC chart, tricky words and "as in" examples for the story's stage | F-phonics | V1 shows the stage's new sounds in the app only | [[PRD-Order-PoD-System]] |

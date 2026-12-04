@@ -5,7 +5,7 @@ project: tomale-rn-v1
 status: current
 version: 1.1
 date: 2026-10-30
-last_verified: 2026-11-01
+last_verified: 2026-12-04
 owner: vault
 related:
   - "[[knowledge-architecture]]"
@@ -23,13 +23,14 @@ Each rule has one home. Other agents get a copy of it, or a pointer to it, never
 | Xano Knowledge → AGENTS.md (locked) | [[backend-xano]] §3, the block between `<!-- xano-agents:start -->` and `<!-- xano-agents:end -->` | Kyle pastes the block verbatim | `sed -n '/xano-agents:start/,/xano-agents:end/p' Canonical/backend-xano.md \| sha256sum`, first 12 characters |
 | Cursor `.cursor/rules/tomale-api.mdc` | Constitution (app-side rules: secure storage, 401 interceptor, error codes, pence) | Cursor via a repo-sync item | `sha256sum` of `~/Developer/tomale/tomale-rn-test/.specify/memory/constitution.md`, first 12 characters |
 | Cursor `.cursor/rules/tomale-project.mdc` | [[knowledge-architecture]] §11 (Cursor row) | Cursor via a repo-sync item | Not tracked (rarely changes) |
+| Cursor `tomale-image-gateway/.cursor/rules/tomale-gateway.mdc` | [[operating-model]] §1.2 (Engineer row) and the gateway constitution | Cursor in the gateway repo | Not tracked (rarely changes) |
 
 ## Recorded fingerprints
 
 | Copy | Fingerprint at last update | Updated |
 |---|---|---|
 | Xano AGENTS.md | e96ad9626286 | 2026-11-27 (PU-2026-11-24-09 applied, pasted by Kyle after the 27/11 §3 edit) |
-| Cursor tomale-api.mdc | 125899618e30 (constitution 1.6.3) | 2026-11-25 (PU-2026-11-24-10 applied; `6c68343`, 010b merged in main `05f27b1`) |
+| Cursor tomale-api.mdc | 021d90962fb0 (constitution 1.6.4) | 2026-12-04 (PU-2026-12-01-09 applied; lists checked identical on main `c98296e`) |
 
 ## Pipeline rule
 

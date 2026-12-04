@@ -3,9 +3,9 @@ type: living-doc
 title: pre-launch-checklist
 project: tomale-rn-v1
 status: current
-version: 1.3
+version: 1.4
 date: 2026-10-28
-last_verified: 2026-11-27
+last_verified: 2026-12-04
 owner: vault
 related:
   - "[[roadmap]]"
@@ -48,6 +48,12 @@ Everything that must be true before the public release, in one place. Items were
 - [ ] **Purge exemption:** the M7 purge job never deletes `moderation_flags` rows or the stories and conversations they reference, until the retention period ends; it deletes empty drafts (no idea) older than a day.
 - [ ] **Moderation fails closed:** an unrecognised enforcement value is Blocked (011 X5); the `flag_account` branch stores the real prompt (011 X8 writes `flagged_text`).
 - [ ] No AI model in use has an OpenAI or Google shutdown date before 30/06/2027. Check the OpenAI deprecations page and the Vertex model-versions page, and `GET /v1/models` `shutdown_date`.
+- [ ] **Delete `POST /conversations/{id}/message`** (approved by Kyle 04/12): it appends any text to a story's chat log as the user, unmoderated, while the log is meant to be written only by `story/log_event`; the app never calls it. Then `pnpm update:openapi` drops it from the app client.
+- [ ] **`POST /conversations`: explicit inputs** instead of the `dblink` input ([[replace-dblink-inputs-with-explicit-allowlists]]).
+- [ ] **page_text failures return a real error:** a setup failure is HTTP 200 `{status: "failed", error_type: "precondition_failed"}` from `debug.stop` today ([[story-creation-flow]] known gaps).
+- [ ] **Remove the TTS prototype and its key:** delete `ai_pipeline/create_tts_audio` (unused) and Xano env `google_serviceAccountKey`, and revoke that key in Google Cloud ([[use-no-service-account-keys-on-gcp]]).
+- [ ] **Revoke the `tomale-eval` OpenAI key** used for the IP-07 bake-off (or keep it only for the eval harness with a spend limit, recorded).
+- [ ] **Text models on `gpt-6-luna`** with strict structured outputs on every call, including the two image prompt compilers ([[move-all-text-model-records-to-gpt-6-luna-together]]).
 - [ ] Image pipeline gate G2 passed and the cut-over done ([[PRD-Image-Pipeline]] §6), or the OpenAI record confirmed as default with a dated plan.
 - [ ] Output image moderation live (`moderation-image`) ([[moderate-generated-images-in-three-layers]]).
 - [ ] Budgets and alerts on both clouds at 25/50/75% of credits.
@@ -63,6 +69,7 @@ Everything that must be true before the public release, in one place. Items were
 - [ ] **Resend:** `tomale.ai` sender domain verified (SPF, DKIM, DMARC); templates recreated from SendGrid.
 - [ ] **Test data cleaned:** test users, orders, stuck stories ([[purge-stuck-stories-with-manual-admin-function]]).
 - [ ] **Backups:** a manual Xano snapshot plus a workspace export, stored encrypted outside the vault and repo.
+- [ ] **Back up the gateway's Terraform bootstrap state** (`infra/bootstrap/terraform.tfstate.d/dev` and `prod`, only on Kyle's Mac): an encrypted copy outside the repo and vault, or move it to a state bucket.
 - [ ] `audit_store_orders`: keep or remove ([[add-temporary-audit-trigger-on-store-orders]]).
 
 ## 3. Observability

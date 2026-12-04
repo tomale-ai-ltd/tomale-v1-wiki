@@ -3,9 +3,9 @@ type: living-doc
 title: stack
 project: tomale-rn-v1
 status: current
-version: 1.3
+version: 1.4
 date: 2026-10-24
-last_verified: 2026-11-04
+last_verified: 2026-12-04
 owner: vault
 related:
   - "[[backend-xano]]"
@@ -27,7 +27,7 @@ One row per layer: what's used, what for, where its rules live, and its status o
 | HTTP | Axios 1.9 + types generated from OpenAPI (`openapi-typescript`) | Calls to the `app` group | [[generate-data-model-and-api-contract-from-xano]], [[use-axios-401-interceptor-for-client-auth-session-handling]] | Client on `wip/` (006); 401 interceptor to build (M1) |
 | Auth (client) | Xano JWE access token (1 h) + rotating refresh token | Session; never decode the token; `auth/me` gives profile context | [[security-model]] | Login and magic link screens exist |
 | Backend | Xano (`tomale.ai` workspace, Launch plan) | API, database, auth, background tasks | [[backend-xano]] | Phase 1 signed off |
-| AI | OpenAI: text and moderation (model per `data_models` record, e.g. `gpt-4o-mini`), images `gpt-image-1.5` (character consistency across pages is a known weakness), TTS `gpt-4o-mini-tts` | Stories, moderation, images, read-aloud audio | [[backend-xano]] | In use; throughput work later on Bedrock |
+| AI | OpenAI: text and moderation (model per `data_models` record, e.g. `gpt-4o-mini`), images `gpt-image-2.6-flare` (since 24/11; character consistency across pages is a known weakness), TTS `gpt-4o-mini-tts`. `gpt-4o-mini` ends 14/01/2027 and `gpt-4o-mini-tts` 6/01/2027 ([[IP-03-replace-text-and-voice-models]]) | Stories, moderation, images, read-aloud audio | [[backend-xano]] | In use; moving to Vertex AI + AWS ([[PRD-Image-Pipeline]]) |
 | Media storage | Xano file storage (public URLs) | Story, character and profile images; PDFs | [[migrate-image-storage-to-aws-s3-signed-urls]] | S3 + CloudFront signed URLs decided, not built |
 | Payments | Stripe Checkout (books); Apple / Google in-app purchase through RevenueCat for subscriptions (planned, [[use-revenuecat-for-in-app-subscriptions]]) | Book orders, refunds | [[backend-xano]] §4 | Books built; subscriptions not started |
 | Print | HP Brand Centre / Pureprint, Papermill PDFs | Printed books | [[order-fulfilment-flow]] | Built (test SKU) |

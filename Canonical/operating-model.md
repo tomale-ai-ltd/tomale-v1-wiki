@@ -3,9 +3,9 @@ type: plan
 title: operating-model
 project: tomale-rn-v1
 status: current
-version: 1.3
+version: 1.4
 date: 2026-10-24
-last_verified: 2026-11-17
+last_verified: 2026-12-04
 owner: vault
 related:
   - "[[knowledge-architecture]]"
@@ -56,13 +56,12 @@ Tomale is built by one human founder working with several AI collaborators. Each
 |---|---|---|---|---|
 | **Technical co-founder / reviewer** | Claude chat (Tomale-rn-v1 Project, desktop link to the vault and repos) | Think with Kyle: design, specs, briefs for other agents, code review of XanoScript and app code, decisions, documentation | Read everything; write the vault (canonical docs after approval, decisions, raw notes, `repo-sync`, `pending-updates`); run read-only checks on the repos | Edit the app repo or Xano; publish anything; approve its own proposals |
 | **Scribe** | Claude daily pipeline (scheduled task, 17:00 weekdays) | Turn raw notes into session notes and decision notes; propose canonical edits; sync Claude Project knowledge | Write sessions, decisions, `pending-updates`, `repo-sync`; archive raw notes | Edit canonical docs, repos or Xano; invent rationale not in the notes |
-| **Frontend engineer** | Cursor agents (in `tomale-rn-test`) | Implement V1 slices through speckit; keep repo specs current; apply `repo-sync` items | Edit repo code and specs through speckit and `repo-sync`; write raw session notes to the vault | Edit protected docs outside their process; edit vault canonical docs or decisions; touch Xano |
+| **Engineer** | Cursor agents (in `tomale-rn-test` and `tomale-image-gateway`) | Implement V1 slices in `tomale-rn-test` and the image pipeline in `tomale-image-gateway` (gateway, worker, signer, eval harness, Terraform) through speckit; keep repo specs current; apply `repo-sync` items | Edit repo code and specs through speckit and `repo-sync`; run tests, evals and `terraform plan`; write raw session notes to the vault | Edit protected docs outside their process; edit vault canonical docs or decisions; touch Xano; run `terraform apply`/`destroy` or mutating `gcloud`/`aws`/`gsutil` commands; hold cloud credentials |
 | **Backend pair** | Xano AI (inside Xano) | Draft XanoScript and analyse the workspace | Draft; analyse; propose | Have anything published without Kyle's review against the published version in the `tomale-xano` mirror; be trusted on security without review |
-| **Image pipeline engineer** | Claude Code (in `tomale-image-gateway`) | Build the gateway, worker, signer, eval harness and Terraform, spec-first | Edit that repo through PRs; run tests, evals and `terraform plan`; write raw session notes to the vault | Run `terraform apply` or deploy without Kyle's approval; touch the app repo, Xano or production data; hold long-lived cloud keys |
 | **Regression evidence** | Postman `_tests` | Prove the backend behaves | n/a | n/a |
 | **System of record** | GitHub | History, diffs, rollback for the app repo, the Xano mirror and the vault | n/a | n/a |
 
-**Cursor's limits are enforced in the repo,** not only by instruction: the committed `.cursor/permissions.json` allowlist (exact prefixes; replaces the Settings list) and the fail-closed `.cursor/hooks/guard.sh` hook. Denied: `gh pr merge`, force pushes, pushes to `main`, remote branch deletes, `eas submit`/`eas update`. Asks Kyle: dependency changes, other pushes, `gh pr create`, `eas build`, destructive commands ([[enforce-cursor-permissions-with-repo-allowlist-and-guard-hook]]).
+**Cursor's limits are enforced in the repo,** not only by instruction: the committed `.cursor/permissions.json` allowlist (exact prefixes; replaces the Settings list) and the fail-closed `.cursor/hooks/guard.sh` hook. Denied: `gh pr merge`, force pushes, pushes to `main`, remote branch deletes, `eas submit`/`eas update`. Asks Kyle: dependency changes, other pushes, `gh pr create`, `eas build`, destructive commands ([[enforce-cursor-permissions-with-repo-allowlist-and-guard-hook]]). `tomale-image-gateway` carries its own `.cursor/permissions.json` and `guard.sh`, which also deny mutating cloud commands, `terraform apply`/`destroy`, secret-returning cloud reads and `gh workflow run`/`enable` ([[classify-cloud-commands-by-position-and-fail-closed-in-the-guard]], [[deny-secret-returning-cloud-reads-in-the-guard]]).
 
 ### 1.3 Escalate to Kyle immediately
 
@@ -76,20 +75,20 @@ Tomale is built by one human founder working with several AI collaborators. Each
 
 R = does the work · A = approves · C = consulted · I = informed
 
-| Activity | Kyle | Claude chat | Pipeline | Cursor agents | Xano AI | Claude Code |
-|---|---|---|---|---|---|---|
-| Product scope and PRDs | A | R | I | C | n/a | n/a |
-| Backend design (Xano) | A | R (design, review) | n/a | C | R (draft) | n/a |
-| Publishing in Xano | R/A | C (review first) | n/a | n/a | n/a | n/a |
-| Frontend slice (speckit) | A | C (review) | n/a | R | n/a | n/a |
-| Protected spec changes | A | R (`repo-sync` item) | R (proposes) | R (applies) | n/a | n/a |
-| Decision notes | A | R | R (drafts) | I | n/a | n/a |
-| Canonical doc changes | A | R | R (proposes) | I | n/a | n/a |
-| Regression testing | R/A | C (designs tests) | n/a | n/a | n/a | n/a |
-| Release (EAS, stores) | R/A | C | n/a | R (build config) | n/a | n/a |
-| Third parties (Stripe, Pureprint, Apple, Google) | R/A | C (drafts) | n/a | n/a | n/a | n/a |
-| Image pipeline service and infra | A | C (design, review) | n/a | n/a | n/a | R |
-| Cloud apply and deploy | R/A | C | n/a | n/a | n/a | C |
+| Activity | Kyle | Claude chat | Pipeline | Cursor agents | Xano AI |
+|---|---|---|---|---|---|
+| Product scope and PRDs | A | R | I | C | n/a |
+| Backend design (Xano) | A | R (design, review) | n/a | C | R (draft) |
+| Publishing in Xano | R/A | C (review first) | n/a | n/a | n/a |
+| Frontend slice (speckit) | A | C (review) | n/a | R | n/a |
+| Protected spec changes | A | R (`repo-sync` item) | R (proposes) | R (applies) | n/a |
+| Decision notes | A | R | R (drafts) | I | n/a |
+| Canonical doc changes | A | R | R (proposes) | I | n/a |
+| Regression testing | R/A | C (designs tests) | n/a | n/a | n/a |
+| Release (EAS, stores) | R/A | C | n/a | R (build config) | n/a |
+| Third parties (Stripe, Pureprint, Apple, Google) | R/A | C (drafts) | n/a | n/a | n/a |
+| Image pipeline service and infra | A | C (design, review) | n/a | R | n/a |
+| Cloud apply and deploy | R/A | C | n/a | C (plan only) | n/a |
 
 ## 3. Workflows
 
@@ -122,6 +121,7 @@ Backend rules live in `Canonical/backend-xano.md` and are copied into the Xano K
 3. `/speckit.specify` (referencing the micro-PRD; it creates the `NNN-…` branch) → `/speckit.clarify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.analyze` → `/speckit.implement`. After `specify`, check the spec against the micro-PRD and the constitution. `analyze` is read-only: changes go back through specify, plan or tasks.
 4. `/speckit.implement` also writes `specs/NNN-…/checklists/validation.md`; Kyle and the agent work through it before the PR.
    - A screen is done only after Kyle sees it on the phone; web screenshots can't prove native rendering ([[check-every-screen-on-the-phone-before-done]]). The native rules (no CSS variables in colour props, keyboard avoidance) live in `.cursor/rules/ui.mdc`.
+   - One full phone pass at the end of the slice, before the PR merges; no routine mid-slice phone pauses. A mid-slice smoke test on the phone only for risky foundational changes (navigation guards, auth/session, data shape) ([[run-one-phone-pass-at-the-end-of-each-slice]]).
    - Device-check findings are bugs (wrong behaviour, broken or placeholder content, accessibility failures: fixed before merge) or cosmetic snags (logged in [[snags]] and fixed in a polish pass or with the next slice that touches the area) ([[track-cosmetic-snags-separately-from-bugs]]).
 5. Branching, CI, Constitution Check and review follow the constitution's *Development Workflow & Quality Gates*; they aren't restated here. Cursor confirms the GitHub `test` check is green (`gh pr checks`) before reporting a PR ready; local typecheck is not enough ([[require-green-ci-check-before-cursor-reports-pr-ready]]). Kyle reviews, squash-merges and deletes the branch ([[name-branches-by-speckit-feature-number]]).
 6. If implementation reveals a needed backend change, stop and raise it as a backend change (§3.2). Agents don't work around the API.
@@ -160,6 +160,8 @@ Changes to protected specs can change how speckit works and how Cursor builds, s
 | **C: generated** | `data-model.md`, `xano.yaml`, `client.ts` | Mechanical | Run the script; PR (can go with the backend change that caused it) |
 | **Never** | `specify-rules.mdc`, `.specify/templates`, `.specify/scripts`, `.cursor/commands/speckit.*` | Breaks speckit | Not changed by repo sync (only a speckit upgrade, as its own planned task) |
 
+**One allowed exception:** `.specify/scripts/bash/common.sh` accepts an optional lowercase letter after the three digits (`^[0-9]{3}[a-z]?-`) and matches feature folders on the whole prefix, so a lettered slice like `010b` never resolves to `010` (`b89c800`, 24/11). Re-apply it after any speckit upgrade (the commit message says so) and check that the prerequisites script resolves `FEATURE_DIR` on a lettered and a plain branch. Any other change to these files stays Never.
+
 **Item format:** one note per item in `Canonical/repo-sync/`, named by its id, from `Templates/repo-sync-item.md`. Properties: `id`, `title`, `status` (`queued` | `approved` | `applied` | `rejected`), `class` (A | B | C), `batch`, `target`, `source` (decision note), `date`. Body: Change (exact intent, not wording), Speckit impact, Process (`/speckit.constitution` | edit | `pnpm run …`), Verify. [[repo-sync]] shows them as a table (Obsidian Base); Kyle approves by changing the Status cell. Since 01/11/2026; the single-file list before that is in git history.
 
 **Rules**
@@ -194,7 +196,8 @@ Changes to protected specs can change how speckit works and how Cursor builds, s
 
 - Branch protection and a required CI check (tests, evals on change, checkov, tflint, Gitleaks).
 - `terraform plan` on every PR; apply only after Kyle approves.
-- Raw session notes go to `_raw/Chat Sessions/` as `YYYY-MM-DD-claude-code-<slug>.md`, with the Cursor raw-note header (`source: claude-code`).
+- Same speckit flow as §3.3; CI required on `main`; merges to `main` deploy dev, prod is Kyle's manual promote of the dev-tested digest.
+- Raw session notes follow §3.1 (Cursor format).
 
 ## 4. Security habits (everyone)
 

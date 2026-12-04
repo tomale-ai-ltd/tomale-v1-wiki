@@ -3,9 +3,9 @@ type: plan
 title: knowledge-architecture
 project: tomale-rn-v1
 status: current
-version: 1.3
+version: 1.4
 date: 2026-10-23
-last_verified: 2026-11-01
+last_verified: 2026-12-04
 owner: vault
 related:
   - "[[operating-model]]"
@@ -150,7 +150,7 @@ flowchart LR
 
 **Order of authority** (what wins when two sources disagree):
 
-1. **The live system:** Xano **prod** for what is live, Xano **dev** for work in progress (both mirrored in `tomale-xano`); the app code in `tomale-rn-test`. Agents review backend drafts against the dev mirror.
+1. **The live system:** Xano **prod** for what is live, Xano **dev** for work in progress (both mirrored in `tomale-xano`); the app code in `tomale-rn-test`; the gateway code, contract and infrastructure in `tomale-image-gateway` (the vault owns its scope, decisions and plan). Agents review backend drafts against the dev mirror.
 2. **Protected and generated specs:** the constitution, `data-model.md`, `xano.yaml` / `client.ts`, speckit specs.
 3. **Canonical docs:** `Canonical/`.
 4. **Accepted decisions.**
@@ -211,6 +211,7 @@ A conflict between levels is a defect. Either the lower source gets corrected, o
 **New `Repos/`:**
 - `Repos/tomale-rn-test/` symlinks to `.specify/memory`, `specs`, `.docs/prd`, `api/openapi`
 - `Repos/tomale-xano/`, a read-only local clone of the Xano GitHub mirror (or a symlink to one)
+- `Repos/tomale-image-gateway/` symlinks to the gateway repo's `specs`, `contracts` and `docs/adr` (read-only, like `tomale-rn-test`)
 
 ## 6. Protected documents
 
@@ -236,6 +237,7 @@ These documents drive tools directly. They stay exactly where they are and chang
 | **Xano GitHub mirror** (`tomale-xano`) | Published XanoScript history | Local clone under `Repos/`, `git pull` by the pipeline | Xano only (one-way) |
 | **`tomale-rn-test`** | App code and protected specs | Natively in Cursor; `Repos/` symlinks for the vault and Claude | Cursor agents (speckit and `repo-sync`), Kyle commits |
 | **Vault** | Product, backend design, decisions, history | Obsidian; Claude through the desktop link; Cursor (`Canonical/` as a second workspace folder) | Claude and Kyle (canonical, decisions); pipeline (sessions, decisions, proposals); Cursor (raw notes only) |
+| **`tomale-image-gateway`** | Gateway code, contract (`contracts/gateway.openapi.yaml`), Terraform, its own constitution and ADRs | `Repos/tomale-image-gateway/` symlinks; natively in Cursor | Cursor agents (speckit), Kyle merges and promotes |
 | **Postman `_tests`** | Regression evidence | Run results exported to `_raw` when relevant | Kyle |
 | **Claude Project knowledge** | Nothing; a synced copy | Claude chat | The pipeline sync only |
 | **New information** | Comes from Claude chat, Cursor chat, Xano work, Pureprint/Stripe correspondence, tests | Enters only as raw notes → promotion path | n/a |
