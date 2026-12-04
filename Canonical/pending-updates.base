@@ -26,6 +26,8 @@ views:
       - status
       - target
     sort:
+      - property: status
+        direction: ASC
       - property: file.name
         direction: DESC
       - property: target
