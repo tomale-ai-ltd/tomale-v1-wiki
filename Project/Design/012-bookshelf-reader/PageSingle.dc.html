@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Single page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Glacial Indifference";src:url("ds/tomale/fonts/GlacialIndifference-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Glacial Indifference";src:url("ds/tomale/fonts/GlacialIndifference-Bold.woff2") format("woff2");font-weight:700}
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 844px; height: 390px; position: relative; overflow: hidden; background: #fffbf0; color: #2b1f1c; font-family: 'Glacial Indifference', 'Avenir Next', system-ui, sans-serif">
+
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 540px; overflow: hidden">
+<dc-import name="Art" kind="dragon" hint-size="540px,390px"></dc-import>
+</div>
+<span aria-hidden="true" style="position: absolute; left: 0; bottom: 0; width: 540px; height: 4px; background: rgba(255,255,255,0.5)"><span style="display: block; height: 4px; width: 33%; background: #39c2c1"></span></span>
+
+<section aria-label="Page 4 of 12" style="position: absolute; left: 540px; right: 0; top: 0; bottom: 0; box-sizing: border-box; padding: 20px 44px 0 28px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 28px">
+<span style="font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6e5c57">Page 4 of 12</span>
+<sc-if value="{{playing}}" hint-placeholder-val="{{ false }}">
+<span role="status" aria-label="Tomale is reading" style="display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: #d7f3f2"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#1b7b7a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span style="font-size: 13px; line-height: 18px; font-weight: 700; color: #1b7b7a">Reading</span></span>
+</sc-if>
+</div>
+<div style="position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; margin-top: 8px">
+<p style="margin: 0; font-size: 21px; line-height: 32px"><sc-for list="{{segs}}" as="g" hint-placeholder-count="40"><span style="{{g.style}}">{{g.t}}</span></sc-for></p>
+<span aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 72px; background: linear-gradient(to bottom, rgba(255,251,240,0), #fffbf0 70%)"></span>
+<span aria-hidden="true" style="position: absolute; right: -14px; top: 4px; width: 4px; height: 120px; border-radius: 999px; background: #e6dedb"><span style="display: block; width: 4px; height: 48px; border-radius: 999px; background: #8f7f7a"></span></span>
+<span style="position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; background: #ffffff; box-shadow: 0 2px 8px rgba(43,31,28,0.12); font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap">More<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#2b1f1c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+</div>
+</section>
+
+<sc-if value="{{showControls}}" hint-placeholder-val="{{ false }}">
+<a href="Detail.dc.html" aria-label="Close" style="position: absolute; left: 56px; top: 16px; width: 48px; height: 48px; border-radius: 999px; background: rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(43,31,28,0.12)">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2b1f1c" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<div style="position: absolute; left: 56px; bottom: 20px; display: flex; gap: 10px">
+<button type="button" aria-label="Switch to book spread" style="width: 52px; height: 52px; border-radius: 999px; border: 0; background: rgba(255,255,255,0.92); box-shadow: 0 2px 8px rgba(43,31,28,0.12); display: flex; align-items: center; justify-content: center">
+<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2b1f1c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14"/></svg></button>
+<button type="button" aria-pressed="{{readOn}}" aria-label="Read to me" style="width: 52px; height: 52px; border-radius: 999px; border: 0; background: {{readBg}}; box-shadow: 0 2px 8px rgba(43,31,28,0.12); display: flex; align-items: center; justify-content: center">
+<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="{{readInk}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>
+<button type="button" aria-pressed="false" aria-label="Turn pages for me" style="width: 52px; height: 52px; border-radius: 999px; border: 0; background: rgba(255,255,255,0.92); box-shadow: 0 2px 8px rgba(43,31,28,0.12); display: flex; align-items: center; justify-content: center">
+<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2b1f1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
+<sc-if value="{{hasPhonics}}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="{{soundsOn}}" aria-label="Show the sounds" style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 999px; border: 0; background: {{soundsBg}}; box-shadow: 0 2px 8px rgba(43,31,28,0.12); display: flex; align-items: center; gap: 6px; font: inherit; font-size: 16px; font-weight: 700; color: #2b1f1c"><span style="font-size: 20px; line-height: 20px">ai</span>Sounds</button>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{pending}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 56px; top: 76px; padding: 10px 16px; border-radius: 16px; background: #ffffff; box-shadow: 0 2px 8px rgba(43,31,28,0.12); font-size: 16px; line-height: 24px; max-width: 300px">Tomale's voice is still getting ready. You can keep reading.</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"controls":{"editor":"boolean","default":false},"readToMe":{"editor":"enum","options":["off","playing","pending"],"default":"off"},"sounds":{"editor":"boolean","default":false},"readAlong":{"editor":"boolean","default":false},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const r = this.props.readToMe ?? 'off';
+    const sounds = this.props.sounds === true;
+    const along = this.props.readAlong === true;
+    const text = 'Pip gave the big red ball a gentle nudge. It rolled down the green hill, past the tree, all the way to the boat by the pond. “Oh no!” said Rosie. “We need it back before night!” Pip was not keen on water, but she was his best friend. So he took a deep breath and stepped into the boat.';
+    const tricky = ['he', 'she', 'we', 'me'];
+    const graphemes = ['igh', 'ai', 'ee', 'oa'];
+    const segs = [];
+    let sentence = 0;
+    const words = text.split(' ');
+    words.forEach((w, i) => {
+      const bg = along && sentence === 1 ? 'background: #d7f3f2; border-radius: 4px;' : '';
+      const sp = i < words.length - 1 ? ' ' : '';
+      const bare = w.replace(/[^A-Za-z]/g, '').toLowerCase();
+      if (sounds && tricky.includes(bare)) {
+        segs.push({ t: w + sp, style: bg + 'font-weight: 700; text-decoration: underline; text-decoration-color: #fcca37; text-decoration-thickness: 4px; text-underline-offset: 4px' });
+      } else {
+        const g = sounds ? graphemes.find((x) => bare.includes(x)) : null;
+        if (g) {
+          const at = w.toLowerCase().indexOf(g);
+          segs.push({ t: w.slice(0, at), style: bg });
+          segs.push({ t: w.slice(at, at + g.length), style: bg + 'font-weight: 700; color: #1b7b7a' });
+          segs.push({ t: w.slice(at + g.length) + sp, style: bg });
+        } else {
+          segs.push({ t: w + sp, style: bg });
+        }
+      }
+      if (/[.!?]”?$/.test(w)) sentence += 1;
+    });
+    return {
+      segs,
+      showControls: this.props.controls === true,
+      playing: r === 'playing',
+      pending: r === 'pending',
+      readOn: r === 'playing' ? 'true' : 'false',
+      readBg: r === 'playing' ? '#39c2c1' : (r === 'pending' ? '#f1ebe8' : 'rgba(255,255,255,0.92)'),
+      readInk: r === 'pending' ? '#6e5c57' : '#2b1f1c',
+      hasPhonics: true,
+      soundsOn: sounds ? 'true' : 'false',
+      soundsBg: sounds ? '#fcca37' : 'rgba(255,255,255,0.92)'
+    };
+  }
+}
+</script>
+</body>
+</html>

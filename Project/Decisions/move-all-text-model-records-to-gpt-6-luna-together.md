@@ -27,6 +27,8 @@ features:
 - **Structured outputs are required on every text call**, with the JSON schema enforced (`strict: true`). Today the two image prompt compilers (`executor_page_image`, `executor_cover_image`) send `json_schema` without `strict: true`; add it in the same change.
 - Condition: the new model only goes live if it is as reliable as today's, with the same configuration working (Kyle).
 
+**Done 08/12 (Kyle):** all records and both hard-coded functions on `gpt-6-luna`, `reasoning_effort: none` except **moderation-name on `low`** (on none it let a real-figure name through; red-team trigger as planned). Details and tests in [[IP-03-replace-text-and-voice-models]].
+
 ## Why
 
 One switch, one test round and one model to watch, instead of a staggered move. Moderation moves too: its cost on `gpt-6-luna` is negligible, and a single model removes a second shutdown date to track. Structured outputs are what make the responses valid JSON that matches each schema; without `strict` the model may drift from it.

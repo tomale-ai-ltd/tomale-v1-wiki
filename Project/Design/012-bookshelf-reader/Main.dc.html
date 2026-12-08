@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bookshelf</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Glacial Indifference";src:url("ds/tomale/fonts/GlacialIndifference-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Glacial Indifference";src:url("ds/tomale/fonts/GlacialIndifference-Bold.woff2") format("woff2");font-weight:700}
+body{margin:0}
+a{color:#1b7b7a}a:hover{color:#145e5d}
+</style>
+</helmet>
+<div style="width: 390px; height: 1240px; position: relative; overflow: hidden; background: #f8f8f8; color: #2b1f1c; font-family: 'Glacial Indifference', 'Avenir Next', system-ui, sans-serif">
+
+<header style="box-sizing: border-box; padding: 54px 16px 96px; background: #39c2c1; border-radius: 0 0 32px 32px; position: relative; overflow: hidden">
+<svg viewBox="0 0 390 200" width="390" height="200" style="position: absolute; left: 0; top: 0" aria-hidden="true"><circle cx="350" cy="28" r="60" fill="#5fd0cf"/><circle cx="260" cy="104" r="5" fill="#fcca37"/><circle cx="30" cy="170" r="30" fill="#5fd0cf"/><circle cx="120" cy="60" r="4" fill="#ffffff"/></svg>
+<div style="position: relative">
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 700">Bookshelf</h1>
+<p style="margin: 2px 0 0; font-size: 16px; line-height: 24px">{{subtitle}}</p>
+</div>
+</header>
+
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+<main style="position: relative; margin-top: -72px; padding: 0 16px">
+<section style="box-sizing: border-box; padding: 32px 20px; border-radius: 20px; background: #ffffff; box-shadow: 0 2px 8px rgba(43,31,28,0.08); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+<svg viewBox="0 0 120 120" width="96" height="96" aria-hidden="true"><path d="M60 36 C46 28 28 28 16 32 L16 90 C28 86 46 86 60 94 Z" fill="#e0dff2"/><path d="M60 36 C74 28 92 28 104 32 L104 90 C92 86 74 86 60 94 Z" fill="#f9f9f9"/><path d="M60 36 L60 94" stroke="#bebcdb" stroke-width="3"/><path d="M14 92 C28 88 46 88 60 96 C74 88 92 88 106 92 L106 98 C92 94 74 94 60 102 C46 94 28 94 14 98 Z" fill="#a16959"/><circle cx="40" cy="18" r="9" fill="#ff6666"/><circle cx="62" cy="10" r="5" fill="#fcca37"/><circle cx="84" cy="20" r="6" fill="#a579dd"/></svg>
+<h2 style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 700">Your stories will live here.</h2>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #6e5c57">When a story is ready, it goes on your Bookshelf.</p>
+<a href="#" style="margin-top: 8px; min-height: 48px; box-sizing: border-box; padding: 12px 28px; border-radius: 999px; background: #d63c3c; color: #ffffff; text-decoration: none; font-size: 16px; line-height: 24px; font-weight: 700">Make a story</a>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{hasStories}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="carry-h" style="position: relative; margin-top: -72px">
+<h2 id="carry-h" style="margin: 0 16px 10px; font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase">Carry on reading</h2>
+<div style="position: relative; height: 210px">
+<div aria-hidden="true" style="position: absolute; left: -150px; top: 20px; width: 255px; height: 170px; border-radius: 18px; overflow: hidden; opacity: 0.75; box-shadow: 0 4px 12px rgba(43,31,28,0.15)"><dc-import name="Art" kind="girl" hint-size="255px,170px"></dc-import></div>
+<div aria-hidden="true" style="position: absolute; right: -150px; top: 20px; width: 255px; height: 170px; border-radius: 18px; overflow: hidden; opacity: 0.75; box-shadow: 0 4px 12px rgba(43,31,28,0.15)"><dc-import name="Art" kind="fox" hint-size="255px,170px"></dc-import></div>
+<a href="Detail.dc.html" aria-label="Pip and the Big Red Ball, page 4 of 12" style="position: absolute; left: 45px; top: 0; width: 300px; height: 200px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 10px 24px rgba(43,31,28,0.25)">
+<span style="position: absolute; inset: 0; display: block"><dc-import name="Art" kind="dragon" hint-size="300px,200px"></dc-import></span>
+<span style="position: absolute; right: 12px; bottom: 12px; width: 52px; height: 52px; border-radius: 999px; background: #d63c3c; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(43,31,28,0.25)"><svg viewBox="0 0 24 24" width="26" height="26" fill="#ffffff" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+</a>
+</div>
+<div style="margin: 6px 45px 0; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 20px; line-height: 26px; font-weight: 700">Pip and the Big Red Ball</span>
+<span style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="flex: 1 1 auto; height: 6px; border-radius: 999px; background: #e6dedb; overflow: hidden; display: block"><span style="display: block; height: 6px; width: 33%; background: #39c2c1"></span></span><span style="font-size: 14px; line-height: 20px; color: #6e5c57">Page 4 of 12</span></span>
+</div>
+<div aria-hidden="true" style="margin-top: 12px; display: flex; justify-content: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 999px; background: #c9b9b3"></span><span style="width: 22px; height: 8px; border-radius: 999px; background: #1b7b7a"></span><span style="width: 8px; height: 8px; border-radius: 999px; background: #c9b9b3"></span></div>
+</section>
+
+<section aria-labelledby="all-h" style="padding: 24px 16px 120px">
+<h2 id="all-h" style="margin: 0 0 12px; font-size: 24px; line-height: 30px; font-weight: 700">All stories</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{stories}}" as="s" hint-placeholder-count="6">
+<a href="{{s.href}}" aria-label="{{s.label}}" style="box-sizing: border-box; border-radius: 16px; background: #ffffff; box-shadow: 0 2px 8px rgba(43,31,28,0.08); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: #2b1f1c">
+<span style="position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; background: #f1ebe8">
+<sc-if value="{{s.waiting}}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; inset: 0; background: #fff4d1; display: flex; align-items: center; justify-content: center">
+<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#8a5a00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+</span>
+</sc-if>
+<sc-if value="{{s.art}}" hint-placeholder-val="{{ true }}">
+<span style="position: absolute; inset: 0; display: block"><dc-import name="Art" kind="{{s.kind}}" hint-size="100%,116px"></dc-import></span>
+</sc-if>
+<sc-if value="{{s.read}}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; right: 8px; top: 8px; padding: 2px 10px; border-radius: 999px; background: #fcca37; display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#2b1f1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Read</span>
+</sc-if>
+<sc-if value="{{s.needsOk}}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; left: 8px; top: 8px; padding: 2px 10px; border-radius: 999px; background: #fff4d1; color: #8a5a00; font-size: 13px; line-height: 18px; font-weight: 700">Needs your OK</span>
+</sc-if>
+</span>
+<span style="box-sizing: border-box; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; line-height: 22px; font-weight: 700">{{s.title}}</span>
+<span style="font-size: 14px; line-height: 20px; color: #6e5c57">{{s.meta}}</span>
+</span>
+</a>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<nav aria-label="Tabs" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 8px 8px 24px; background: #ffffff; border-top: 1px solid #f1ebe8; display: grid; grid-template-columns: repeat({{tabCount}}, minmax(0, 1fr)); font-size: 12px; line-height: 16px; font-weight: 700; color: #6e5c57; text-align: center; align-items: end">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<span style="color: {{t.color}}">{{t.name}}</span>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"profile":{"editor":"enum","options":["child","parent"],"default":"child"},"empty":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const child = (this.props.profile ?? 'child') === 'child';
+    const empty = this.props.empty === true;
+    const base = [
+      { title: 'The Lost Star', kind: 'girl', read: true, meta: 'With Pip and Rosie' },
+      { title: 'The Robot Who Baked', kind: 'robot', read: true, meta: 'With Bolt' },
+      { title: 'A Fox in the Snow', kind: 'fox', read: false, meta: 'New' },
+      { title: 'Pip and the Big Red Ball', kind: 'dragon', read: false, meta: 'Page 4 of 12' }
+    ];
+    const stories = base.map((s) => ({ ...s, art: true, waiting: false, needsOk: false, href: 'Detail.dc.html', label: s.title }));
+    if (child) {
+      stories.unshift({ title: 'Bear Goes Camping', kind: 'bear', art: false, waiting: true, read: false, needsOk: false, meta: 'Waiting for a grown-up', href: '#', label: 'Bear Goes Camping, waiting for a grown-up' });
+    } else {
+      stories.unshift({ title: 'Bear Goes Camping', kind: 'bear', art: true, waiting: false, read: false, needsOk: true, meta: 'Mia · made today', href: '#', label: 'Bear Goes Camping, needs your OK' });
+    }
+    const names = child ? ['Home', 'Create', 'Bookshelf', 'Characters'] : ['Home', 'Create', 'Bookshelf', 'Characters', 'Store'];
+    return {
+      isEmpty: empty, hasStories: !empty, stories,
+      subtitle: child ? 'Your stories, ready to read.' : 'Everyone’s stories, ready to read.',
+      tabs: names.map((n) => ({ name: n, color: n === 'Bookshelf' ? '#1b7b7a' : '#6e5c57' })),
+      tabCount: names.length
+    };
+  }
+}
+</script>
+</body>
+</html>

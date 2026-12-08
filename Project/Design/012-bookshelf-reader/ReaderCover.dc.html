@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reader cover</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Glacial Indifference";src:url("ds/tomale/fonts/GlacialIndifference-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Glacial Indifference";src:url("ds/tomale/fonts/GlacialIndifference-Bold.woff2") format("woff2");font-weight:700}
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 844px; height: 390px; position: relative; overflow: hidden; background: #d7f3f2; color: #2b1f1c; font-family: 'Glacial Indifference', 'Avenir Next', system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; inset: 0">
+<dc-import name="Art" kind="dragon" hint-size="844px,390px"></dc-import>
+</div>
+
+<a href="Detail.dc.html" aria-label="Close" style="position: absolute; left: 56px; top: 20px; width: 48px; height: 48px; border-radius: 999px; background: rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(43,31,28,0.12)">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2b1f1c" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+
+<div style="position: absolute; left: 56px; bottom: 24px; max-width: 420px; box-sizing: border-box; padding: 16px 20px; border-radius: 20px; background: rgba(255,251,240,0.95); box-shadow: 0 4px 16px rgba(43,31,28,0.12)">
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 700">Pip and the Big Red Ball</h1>
+<p style="margin: 4px 0 0; font-size: 17px; line-height: 24px; color: #6e5c57">A bouncy adventure with Pip and Rosie</p>
+</div>
+
+<a href="PageSingle.dc.html" aria-label="{{playLabel}}" style="position: absolute; right: 64px; bottom: 32px; width: 104px; height: 104px; border-radius: 999px; background: #d63c3c; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(43,31,28,0.25); text-decoration: none">
+<svg viewBox="0 0 24 24" width="48" height="48" fill="#ffffff" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></a>
+<sc-if value="{{resume}}" hint-placeholder-val="{{ true }}">
+<span style="position: absolute; right: 52px; bottom: 140px; padding: 4px 12px; border-radius: 999px; background: #ffffff; font-size: 14px; line-height: 20px; font-weight: 700">From page 4</span>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"resume":{"editor":"boolean","default":true},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const r = this.props.resume !== false;
+    return { resume: r, playLabel: r ? 'Carry on from page 4' : 'Start reading' };
+  }
+}
+</script>
+</body>
+</html>

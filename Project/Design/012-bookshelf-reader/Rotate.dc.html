@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Turn your device</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Glacial Indifference";src:url("ds/tomale/fonts/GlacialIndifference-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Glacial Indifference";src:url("ds/tomale/fonts/GlacialIndifference-Bold.woff2") format("woff2");font-weight:700}
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #2b1f1c; color: #2b1f1c; font-family: 'Glacial Indifference', 'Avenir Next', system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; inset: -40px; filter: blur(24px); opacity: 0.7">
+<dc-import name="Art" kind="dragon" hint-size="470px,924px"></dc-import>
+</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(248,248,248,0.55)"></div>
+
+<a href="Detail.dc.html" aria-label="Close" style="position: absolute; left: 16px; top: 54px; width: 48px; height: 48px; border-radius: 999px; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(43,31,28,0.12)">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2b1f1c" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+
+<div role="status" style="position: absolute; left: 32px; right: 32px; top: 250px; box-sizing: border-box; padding: 32px 24px; border-radius: 28px; background: #ffffff; box-shadow: 0 8px 24px rgba(43,31,28,0.18); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center">
+<svg viewBox="0 0 140 120" width="160" height="137" aria-hidden="true">
+<rect x="22" y="14" width="44" height="80" rx="9" fill="none" stroke="#c9b9b3" stroke-width="4" stroke-dasharray="6 6"/>
+<g transform="rotate(-90 92 70)"><rect x="70" y="30" width="44" height="80" rx="9" fill="#d7f3f2" stroke="#2b1f1c" stroke-width="4"/><circle cx="92" cy="100" r="3.5" fill="#2b1f1c"/></g>
+<path d="M44 104 C56 116 84 116 96 106" fill="none" stroke="#1b7b7a" stroke-width="4" stroke-linecap="round"/>
+<path d="M90 98 L97 106 L87 110" fill="none" stroke="#1b7b7a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 700">Turn your phone sideways to read</h1>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #6e5c57">Stories are made for a wide screen, like a real book.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
