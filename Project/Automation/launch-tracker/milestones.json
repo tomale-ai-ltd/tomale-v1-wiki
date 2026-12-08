@@ -98,10 +98,10 @@
   "est_max": 5,
   "status": "not started",
   "progress": 0,
-  "actual_days": 0,
+  "actual_days": 1.0,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Bookshelf, reader, read-to-me"
+  "note": "Bookshelf, reader, read-to-me; 012 handover written 08/12, scope questions (read-to-me, M5h, device-only progress) open"
  },
  {
   "order": 9,

@@ -223,5 +223,10 @@
   "date": "2026-12-04",
   "milestone": "MI",
   "what": "Gateway early slice (speckit 003) live in dev and prod: bootstrap applied, deploy fixes (PRs #17, #18, #20, #21), prod promoted with the dev-tested digest, /v1/tts smoke 200 with the Autonoe voice"
+ },
+ {
+  "date": "2026-12-08",
+  "milestone": "M5",
+  "what": "Handover for 012 written: reading list, known inputs (Read button on 1106, /v1/tts for read-to-me, short-lived image URLs, Slice 300 items) and three scope questions for Kyle"
  }
 ]

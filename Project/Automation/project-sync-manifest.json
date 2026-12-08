@@ -249,6 +249,10 @@
     "Project/Decisions/move-all-text-model-records-to-gpt-6-luna-together.md": "cc9e0a8fd018b1a4",
     "Project/Decisions/own-each-fact-once-and-close-each-slice-with-one-batch.md": "deaf28bbe29c7c79",
     "Project/Decisions/let-copy-md-win-over-spec-wording.md": "dfe68407a1ccc9f9",
-    "Canonical/repo-sync/RS-2026-12-04-05.md": "ecc47ae0d4c0cb24"
+    "Canonical/repo-sync/RS-2026-12-04-05.md": "7a16d603b4613ac6",
+    "Canonical/pending-updates/PU-2026-12-08-01.md": "4aaed31eed5808fd",
+    "Canonical/pending-updates/PU-2026-12-08-02.md": "d65130491a28cb5d",
+    "Canonical/pending-updates/PU-2026-12-08-03.md": "2fd86c1104e6d824",
+    "Canonical/repo-sync/RS-2026-12-08-01.md": "d525da0f4d519876"
   }
 }
