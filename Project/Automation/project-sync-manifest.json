@@ -1,9 +1,9 @@
 {
   "note": "Project knowledge sync manifest: vault-relative path (project doc path) -> first 16 hex of sha256 at last upload. Maintained by the daily pipeline.",
-  "updated": "2026-12-04",
+  "updated": "2026-12-08",
   "files": {
     "Canonical/CURRENT.md": "94adc2e0dba19aac",
-    "Canonical/agent-context-sync.md": "74f6ac4faab14a4d",
+    "Canonical/agent-context-sync.md": "8437ed5e93fdd58c",
     "Canonical/architecture/image-generation-flow.md": "beb53274d4b1b342",
     "Canonical/architecture/image-pipeline-future-state.md": "c47ee564125bd5a7",
     "Canonical/architecture/order-cancellation-and-refund-flow.md": "86b4b7985961f481",
@@ -30,7 +30,6 @@
     "Canonical/prd/PRD-transaction-webhooks-micro-prd.md": "11dd1fe030d50639",
     "Canonical/pre-launch-checklist.md": "15c9c822972a89ac",
     "Canonical/repo-sync.md": "9ef01cb847846fb5",
-    "Canonical/repo-sync/RS-2026-12-01-01.md": "d1cf3157c151134a",
     "Canonical/roadmap.md": "a25fed0117f6b81c",
     "Canonical/security-model.md": "76caa123a684893e",
     "Canonical/stack.md": "d075681c5824b039",
@@ -246,12 +245,10 @@
     "Repos/tomale-rn-test/memory/constitution.md": "70f7b57c1318a863",
     "Repos/tomale-rn-test/memory/data-model.md": "cf855171180a19ff",
     "Canonical/generated/endpoint-matrix.md": "7d18aabd862609be",
-    "Canonical/repo-sync/RS-2026-12-04-01.md": "20485bc5ca6da93c",
-    "Canonical/repo-sync/RS-2026-12-03-01.md": "20d63fc32b772961",
-    "Canonical/pending-updates/PU-2026-12-04-18.md": "d337f8a62ce433a9",
     "Project/Decisions/expose-plan-level-on-auth-me-for-locked-tiles.md": "6bfec1e47887d7cd",
     "Project/Decisions/move-all-text-model-records-to-gpt-6-luna-together.md": "cc9e0a8fd018b1a4",
     "Project/Decisions/own-each-fact-once-and-close-each-slice-with-one-batch.md": "deaf28bbe29c7c79",
-    "Project/Decisions/let-copy-md-win-over-spec-wording.md": "dfe68407a1ccc9f9"
+    "Project/Decisions/let-copy-md-win-over-spec-wording.md": "dfe68407a1ccc9f9",
+    "Canonical/repo-sync/RS-2026-12-04-05.md": "ecc47ae0d4c0cb24"
   }
 }
