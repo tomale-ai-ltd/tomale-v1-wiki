@@ -1,6 +1,6 @@
 ---
 type: plan
-title: "012 bookshelf and e-reader: Xano AI prompts (R0–R12) and Postman folder 10"
+title: "012 bookshelf and e-reader: Xano AI prompts (R0–R13) and Postman folder 10"
 project: tomale-rn-v1
 status: draft
 date: 2026-12-08
@@ -209,6 +209,30 @@ Two changes. Change nothing else. Mirror PATCH /characters/{characters_id}/flags
 3. GET /instant_stories (list, the default branch) and GET /instant_stories/{id}: add is_favourite to the output. Redacted awaiting cards get nothing extra.
 ```
 Postman 10E: favourite a Done story → `is_favourite` true on the list and detail; unfavourite → false; empty body → `NOTHING_TO_UPDATE`; a Draft → `STORY_NOT_READY`; the child on a parent-made story → `STORY_NOT_FOUND`.
+
+## R13: the account's country for written content and the narration voice (Kyle 09/12)
+```
+Four changes. Change nothing else. Wrap every filter call inside a condition in its own brackets.
+
+A. POST /auth/signup: add optional input text? country? filters=trim|upper (an ISO 3166-1 alpha-2 code from the phone's region, e.g. "GB"). When set, look up "locale data" where "ISO3166-1-Alpha-2" == country; found → write its id to users.locale_data_id; not found or not sent → write the "locale data" row whose "ISO3166-1-Alpha-2" is "GB" (id 233 today; look it up, don't hard-code it). Never refuse a signup over the country. Replace the current locale_data_id "0" default with this.
+
+B. New custom function locale/content_country. Input: int users_id. Load the user's locale data row; return {code: its "ISO3166-1-Alpha-2", name: its Name}. Missing, 0 or not found → {code: "GB", name: "United Kingdom"}. history = 100.
+
+C. In ai pipeline/generate_story_page_text, POST /instant_stories/{id}/ideas, POST /instant_stories/{id}/idea (the story-suggest call) and POST /instant_stories/{id}/surprise: run locale/content_country for the story's users_id, and append to the system message after the record's prompt_template: "\n\nWrite for a child in <name> (<code>): use that country's English spelling and everyday words (for GB: British English, e.g. colour, neighbour, mum)." Nothing else in those calls changes.
+
+D. ai pipeline/executor_page_audio: run locale/content_country for the story's users_id. Voice = model_settings.voices[<code>] when the record has a voices object with that key, else model_settings.voice. Then edit the default "page-audio" data_models record (tomale_page_audio_v_1_0): model_settings gains "voices": {"GB": "en-GB-Chirp3-HD-Autonoe"}; keep "voice" as the fallback.
+```
+Postman: signup with `country: "US"` → `GET /auth/me` shows the US locale id; no country → the GB id; `"ZZ"` → the GB id. A new story's text uses British spelling on a GB account. The gateway only accepts en-GB voices until the international release, so add no other countries to `voices` yet.
+
+## F1: three ideas from "Give me ideas" (011 fix found 09/12)
+
+Cause: the live `story-ideas` record (id 25) never asks for three. Its prompt doesn't mention a count and its output schema has no item limits, so `gpt-6-luna` returns two or three, and `POST /instant_stories/{id}/ideas` passes on whatever comes back. Fix the record's prompt (data, no code), and cap the list in the endpoint in case the model returns more. No `minItems`/`maxItems` in the schema: strict mode may reject them and turn every call into a 503.
+```
+Two changes. Change nothing else.
+1. "data models" row id 25 (tomale_story_ideas_v_1_1): append to prompt_template: " Return exactly 3 ideas, each about something different." Leave output_schema and model_settings as they are.
+2. POST /instant_stories/{id}/ideas: after $raw_ideas is set from the model, keep at most the first 3 ($raw_ideas|slice:0:3). The 503 when none come back stays as it is.
+```
+Postman: 2A-4 returns 3 ideas, five runs in a row.
 
 ## Postman folder 10 (Bookshelf and reader)
 
