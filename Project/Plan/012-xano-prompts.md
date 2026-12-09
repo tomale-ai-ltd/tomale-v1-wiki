@@ -50,7 +50,7 @@ Then `pnpm run update:datamodel` in Cursor (add `reading_progress` to the genera
 
 ## R2: the page-audio data model record
 ```
-Add one row to "data models" (no code change): slug "page-audio-chirp3-autonoe", name "Page narration (Chirp 3 HD Autonoe)", type "page-audio", version "1", is_default true, status "active", prompt_template "" , output_schema {}, model_settings {"provider": "google-tts-via-gateway", "voice": "en-GB-Chirp3-HD-Autonoe"}.
+Add one row to "data models" (no code change): slug "tomale_page_audio_v_1_0", name "Tomale Page Audio V1.0 (Chirp 3 HD Autonoe)", type "page-audio", version "1.0", is_default true, status "active", prompt_template "" , output_schema {}, model_settings {"provider": "google-tts-via-gateway", "voice": "en-GB-Chirp3-HD-Autonoe"}.
 The gateway sets speaking rate (0.9), volume (-5 dB) and the MP3 format itself, and Chirp reads the text as written, so the record carries only the voice. Changing the voice later = edit this record (it must be on the gateway's en-GB Chirp 3 HD allowlist, or the gateway refuses with VOICE_NOT_ALLOWED).
 ```
 
