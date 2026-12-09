@@ -30,11 +30,13 @@ Mirror GCP's project split using AWS Organizations (one bill, shared credits).
 2. Create two member accounts, `tomale-image-dev` and `tomale-image-prod`, each with its own email (Workspace aliases, e.g. `aws-dev@tomale.ai`, `aws-prod@tomale.ai`).
 3. Billing → Billing preferences → **credit sharing on** for both member accounts. Credits from a newly joined org apply from the next billing cycle, so check the first bill.
 4. IAM Identity Center (eu-west-2): enable, create Kyle's user with MFA, give it `AdministratorAccess` on both member accounts. Kyle uses `aws configure sso` profiles (`tomale-dev`, `tomale-prod`) on his Mac. No IAM users or access keys anywhere.
-5. Root user of each member account: set MFA (or remove the root credentials if Organizations offers it).
+5. Root user: IAM → Root access management → enable centralized root access (root credentials management + privileged root actions, no delegated admin). Member accounts then have no root credentials. The management account's root keeps MFA and is for emergencies only.
 6. Budgets on gross spend in each member account (credits excluded from the budget's charge types), alerts 25/50/75/90/100% to kyle@tomale.ai ([[track-cloud-budgets-on-gross-spend]]).
 7. Optional but recommended: an SCP on the two member accounts that denies actions outside `eu-west-2`, exempting global services (IAM, CloudFront, Organizations, STS, Budgets, Support, and `us-east-1` for CloudFront-related calls). Cursor proposes the policy JSON; Kyle applies it in the console.
 
 **Accounts (created 09/12):** management `Tomale.ai` 811441671706 (kyle@tomale.ai); `tomale-image-dev` **515976796381** (aws-dev@tomale.ai); `tomale-image-prod` **808016812648** (aws-prod@tomale.ai). Root OU `r-s9ov`.
+
+**Setup done 09/12:** steps 1–6 complete. Identity Center user `kyle` has AdministratorAccess on dev, prod and the management account (the management account assignment is needed because the root user can't run root-access checks). CLI profiles `tomale-dev` and `tomale-prod` tested with `sts get-caller-identity`. Centralized root access is on, and dev and prod show root credentials "Not present". Management root has MFA. Budgets `tomale-image-dev-gross` and `tomale-image-prod-gross` (monthly, linked-account filter, charge type excludes Credit and Refund, alerts at 25/50/75/90/100% to kyle@tomale.ai). Step 7 (SCP) not done yet.
 
 ## 1. Terraform layout
 
