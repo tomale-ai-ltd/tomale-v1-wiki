@@ -41,7 +41,11 @@ Schema change only. Don't change any endpoint or function. Suggest a snapshot fi
 4. Table "data models": add "page-audio" to the type enum.
 5. Table token_usage: add "story_audio" to the type enum; add int characters (nullable).
 6. New table reading_progress: id, users_id (int, references users), user_profiles_id (uuid, references user_profiles), instant_stories_id (int, references "instant stories"), last_page (int, default 0), read_at (timestamp, nullable: the first time this profile reached the last page), times_finished (int, default 0), seconds_read (int, default 0), last_read_at (timestamp, nullable), created_at. Unique index on (user_profiles_id, instant_stories_id); a btree on users_id. No endpoint other than those in R5–R7 reads or writes it. Request history off for it.
+7. Table "instant story pages": add phonics_words (json, nullable). (For R11.)
+8. Table "data models": also add "phonics-tag" to the type enum; table token_usage: also add "phonics_tag" to the type enum. (For R11.)
+9. Table "instant stories": add bool is_favourite (default false). (For R12.)
 ```
+Items 7–9 bring R11 and R12's schema changes forward (09/12) so the schema changes once, under one snapshot.
 Then `pnpm run update:datamodel` in Cursor (add `reading_progress` to the generator's domain map).
 
 ## R2: the page-audio data model record
@@ -53,8 +57,8 @@ The gateway sets speaking rate (0.9), volume (-5 dB) and the MP3 format itself, 
 ## R3: the gateway call
 ```
 Create a custom function gateway/tts. Inputs: text text, text voice (optional). Request history off (history = 0). Change nothing else.
-Do exactly what test/tts_spike does (steps 1–5 of R0, using what we learnt there), with {"text", "voice"} in the body when voice is set, but don't save anything. Return:
-- 200 → {ok: true, retryable: false, status: 200, file: <the file resource>, characters: <int from X-Tomale-Characters>, cost_usd: <decimal from X-Tomale-Cost-Usd>}
+Do exactly what test/tts_spike does (R0 passed 09/12: the JSON string from the lambda goes straight into api.request params and is sent unchanged; the headers parser handles a list of "Name: value" strings or an object, names lower-cased; the MP3 saves with storage.create_file_resource then storage.create_attachment, access public), with {"text", "voice"} in the body when voice is set, but don't save anything. Return:
+- 200 → {ok: true, retryable: false, status: 200, file: <the file resource>, characters: <X-Tomale-Characters cast to int>, cost_usd: <X-Tomale-Cost-Usd cast to decimal>} (both headers arrive as strings)
 - 429 → {ok: false, retryable: true, status, code: "RATE_LIMITED", retry_after_seconds: <Retry-After header, default 30>}
 - 502, a timeout or no response → {ok: false, retryable: true, status, code: "TTS_UPSTREAM"}
 - 503 → {ok: false, retryable: true, status, code: "KILL_SWITCH", retry_after_seconds: 300}
@@ -71,7 +75,7 @@ A. New function "ai pipeline/executor_page_audio". Inputs as executor_page_image
 2. Load the page (instant_story_pages_id) and its story. If the page or story is missing, the story is deleted, or the page text is empty: mark the job complete, the run success with executor_result {skipped: <reason>}, and stop.
 3. Load the default active "data models" record of type "page-audio"; none → terminal (step 6).
 4. function.run gateway/tts with the page text and model_settings.voice.
-5. ok → save the file as a public audio file named <story id>_<page id>_<job id>_page.mp3; db.edit the page: audio, last_modified_at = now. Add a token_usage row: users_id from the story, entity "instant_story_page", entity_id the page id, image_jobs_id, type "story_audio", characters, estimated_cost_usd = cost_usd, provider and model from the record ("google-tts-via-gateway", the voice), result "success", attempt_number = job.attempt, completed_at now. Job complete, run success.
+5. ok → save the file as a public attachment named <story id>_<page id>_<job id>_page.mp3 (storage.create_attachment, as R0); db.edit the page: audio = the saved attachment object, last_modified_at = now. Never build a URL by hand: reads output "audio.url" and Xano generates it, as it does for "image.url" (R0's hand-built $api_baseurl ~ path URL pointed at the API group and failed). Add a token_usage row: users_id from the story, entity "instant_story_page", entity_id the page id, image_jobs_id, type "story_audio", characters, estimated_cost_usd = cost_usd, provider and model from the record ("google-tts-via-gateway", the voice), result "success", attempt_number = job.attempt, completed_at now. Job complete, run success.
 6. Not ok and retryable → job error_retry, retry_at = now + (retry_after_seconds, else $env.image_retry_base_backoff_seconds as an integer), priority + 10, as executor_page_image's retry branch; for code "KILL_SWITCH" also set attempt back by one so a switched-off gateway doesn't use up attempts. Not ok and not retryable → job error_terminal and a token_usage row with result "error". Both: run error with executor_result {status, code} only (small fields, never the audio or text).
 7. The error and terminal handling sits outside the success branch, so a failed job never stays processing.
 
@@ -137,9 +141,7 @@ Scoped with Kyle 09/12: a separate tagging call after the text is written (the s
 ### R11a: schema and the data model record
 ```
 Schema change and one new data_models row. Don't change any endpoint or function.
-1. Table "instant story pages": add phonics_words (json, nullable). null = not tagged; [] = tagged, none found.
-2. Table "data models": add "phonics-tag" to the type enum.
-3. Table token_usage: add "phonics_tag" to the type enum.
+1–3. Schema done in R1 (items 7–8): phonics_words on pages (null = not tagged; [] = tagged, none found), the "phonics-tag" and "phonics_tag" enum values.
 4. Add a data_models row: slug "tomale_phonics_tag_v_1_0", name "Tomale Phonics Tag V1.0", type "phonics-tag", version "1.0", is_default true, status "active".
    model_settings: copy the story-text record's (id 20) url, model "gpt-6-luna", provider, pricing, reasoning_effort "none", max_completion_tokens 2000, and set temperature 0.
    output_schema:
@@ -187,7 +189,7 @@ Postman: 9F gains a check that a new phonics story's pages have `phonics_words` 
 ## R12: favourite stories (same mechanism as characters)
 ```
 Two changes. Change nothing else. Mirror PATCH /characters/{characters_id}/flags.
-1. Table "instant stories": add bool is_favourite (default false).
+1. Schema done in R1 (item 9): is_favourite on "instant stories".
 2. New PATCH /instant_stories/{instant_stories_id}/flags. Authentication required (users). Input: bool? is_favourite? (nullable, checked with !== null, as the characters endpoint).
    - is_favourite === null → inputerror payload {code "NOTHING_TO_UPDATE", message "At least one flag must be provided."}.
    - Load the story with the same visibility rule as GET /instant_stories/{id} (a child only their own passed or approved stories; a parent any on the account; never a safeguarding story; never deleted). Not visible → notfound payload {code "STORY_NOT_FOUND", message "Story not found."}. status !== "Done" → inputerror payload {code "STORY_NOT_READY", message "This story isn't ready yet."}.
