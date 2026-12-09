@@ -75,7 +75,7 @@ Create a custom function gateway/tts. Inputs: text text (required), text voice (
    - 400, 401, 413 or anything else → {ok: false, retryable: false, status, code: <response.result.code if present, else "TTS_FAILED">}
 Never return or log the secret, the signature or the request headers, and never build a URL by hand (whoever saves the attachment reads its url from the field).
 ```
-Test in Run & Debug with text "Pip found a big red ball.", filename "r3-test.mp3" → ok true, characters 25, a cost; then the attachment appears in Public files and plays. Then with voice "not-a-voice" → ok false, retryable false, code "VOICE_NOT_ALLOWED".
+Test in Run & Debug with text "Pip found a big red ball.", filename "r3-test.mp3" → ok true, characters 25, a cost; then the attachment appears in Public files and plays. Then with voice "not-a-voice" → ok false, retryable false, code "VOICE_NOT_ALLOWED". **Published 09/12** (uses storage.create_audio; bracket every filter call inside a condition).
 
 ## R4: page-audio jobs (executor, worker, orchestrator)
 ```
