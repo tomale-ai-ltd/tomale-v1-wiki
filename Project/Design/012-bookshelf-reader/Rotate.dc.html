@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Turn your device</title>
+<title>Pour to read</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -14,30 +14,93 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #2b1f1c; color: #2b1f1c; font-family: 'Glacial Indifference', 'Avenir Next', system-ui, sans-serif">
-<div aria-hidden="true" style="position: absolute; inset: -40px; filter: blur(24px); opacity: 0.7">
-<dc-import name="Art" kind="dragon" hint-size="470px,924px"></dc-import>
-</div>
-<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(248,248,248,0.55)"></div>
+<div role="img" aria-label="Turn your phone sideways to read" style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #fffbf0; color: #2b1f1c; font-family: 'Glacial Indifference', 'Avenir Next', system-ui, sans-serif">
+
+<svg viewBox="0 0 390 844" width="390" height="844" style="position: absolute; inset: 0" aria-hidden="true">
+<defs>
+<linearGradient id="liq" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+<stop offset="0" stop-color="#ff914d"/>
+<stop offset="0.45" stop-color="#ff6a45"/>
+<stop offset="1" stop-color="#ff3131"/>
+</linearGradient>
+<linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffb27a"/>
+<stop offset="1" stop-color="#ff914d"/>
+</linearGradient>
+</defs>
+<circle cx="330" cy="120" r="46" fill="#fff1c4"/>
+<circle cx="60" cy="230" r="6" fill="#d7f3f2"/>
+<circle cx="300" cy="300" r="4" fill="#fcca37"/>
+<g transform="{{tf}}">
+<path d="{{backPath}}" fill="url(#back)" opacity="0.6"/>
+<path d="{{frontPath}}" fill="url(#liq)"/>
+<path d="{{shinePath}}" fill="none" stroke="#ffd0a8" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+<sc-for list="{{bubbles}}" as="b" hint-placeholder-count="6"><circle cx="{{b.x}}" cy="{{b.y}}" r="{{b.r}}" fill="#ffffff" opacity="{{b.o}}"/></sc-for>
+</g>
+</svg>
+
+<sc-if value="{{showHint}}" hint-placeholder-val="{{ true }}">
+<svg viewBox="0 0 140 120" width="{{hintW}}" height="{{hintH}}" style="position: absolute; left: 50%; top: 290px; transform: translateX(-50%); opacity: {{hintO}}" aria-hidden="true">
+<rect x="22" y="14" width="44" height="80" rx="9" fill="none" stroke="#c9b9b3" stroke-width="4" stroke-dasharray="6 6"/>
+<g transform="rotate(-90 92 70)"><rect x="70" y="30" width="44" height="80" rx="9" fill="#ffffff" stroke="#2b1f1c" stroke-width="4"/><circle cx="92" cy="100" r="3.5" fill="#2b1f1c"/></g>
+<path d="M44 104 C56 116 84 116 96 106" fill="none" stroke="#d63c3c" stroke-width="4" stroke-linecap="round"/>
+<path d="M90 98 L97 106 L87 110" fill="none" stroke="#d63c3c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</sc-if>
 
 <a href="Detail.dc.html" aria-label="Close" style="position: absolute; left: 16px; top: 54px; width: 48px; height: 48px; border-radius: 999px; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(43,31,28,0.12)">
 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2b1f1c" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
 
-<div role="status" style="position: absolute; left: 32px; right: 32px; top: 250px; box-sizing: border-box; padding: 32px 24px; border-radius: 28px; background: #ffffff; box-shadow: 0 8px 24px rgba(43,31,28,0.18); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center">
-<svg viewBox="0 0 140 120" width="160" height="137" aria-hidden="true">
-<rect x="22" y="14" width="44" height="80" rx="9" fill="none" stroke="#c9b9b3" stroke-width="4" stroke-dasharray="6 6"/>
-<g transform="rotate(-90 92 70)"><rect x="70" y="30" width="44" height="80" rx="9" fill="#d7f3f2" stroke="#2b1f1c" stroke-width="4"/><circle cx="92" cy="100" r="3.5" fill="#2b1f1c"/></g>
-<path d="M44 104 C56 116 84 116 96 106" fill="none" stroke="#1b7b7a" stroke-width="4" stroke-linecap="round"/>
-<path d="M90 98 L97 106 L87 110" fill="none" stroke="#1b7b7a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<sc-if value="{{isFallback}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; right: 32px; top: 250px; box-sizing: border-box; padding: 28px 24px; border-radius: 28px; background: #ffffff; box-shadow: 0 8px 24px rgba(43,31,28,0.18); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+<svg viewBox="0 0 140 120" width="140" height="120" aria-hidden="true"><rect x="22" y="14" width="44" height="80" rx="9" fill="none" stroke="#c9b9b3" stroke-width="4" stroke-dasharray="6 6"/><g transform="rotate(-90 92 70)"><rect x="70" y="30" width="44" height="80" rx="9" fill="#fff1c4" stroke="#2b1f1c" stroke-width="4"/><circle cx="92" cy="100" r="3.5" fill="#2b1f1c"/></g></svg>
 <h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 700">Turn your phone sideways to read</h1>
-<p style="margin: 0; font-size: 16px; line-height: 24px; color: #6e5c57">Stories are made for a wide screen, like a real book.</p>
+<a href="ReaderCover.dc.html" style="min-height: 56px; box-sizing: border-box; padding: 0 28px; border-radius: 999px; background: #d63c3c; color: #ffffff; text-decoration: none; display: flex; align-items: center; font-size: 16px; font-weight: 700">Open the story</a>
 </div>
+</sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"enum","options":["hint","early","mid","full","fallback"],"default":"hint"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  renderVals() {
+    const stage = this.props.stage ?? 'hint';
+    const S = {
+      hint: { a: 0, off: 360, amp: 7 },
+      early: { a: 24, off: 230, amp: 10 },
+      mid: { a: 52, off: 40, amp: 12 },
+      full: { a: 84, off: -330, amp: 9 },
+      fallback: { a: 0, off: 380, amp: 6 }
+    }[stage];
+    const cx = 195, cy = 422;
+    const wave = (shift, amp, len) => {
+      let d = '';
+      for (let x = -700; x <= 700; x += 20) {
+        const y = S.off + amp * Math.sin((x + shift) * 2 * Math.PI / len);
+        d += (d ? ' L' : 'M') + x + ' ' + y.toFixed(1);
+      }
+      return d;
+    };
+    const top = wave(0, S.amp, 150);
+    const frontPath = top + ' L700 1400 L-700 1400 Z';
+    const backPath = wave(60, S.amp * 1.3, 190).replace(/(-?\d+\.?\d*) (-?\d+\.?\d*)/g, (m, x, y) => x + ' ' + (parseFloat(y) - 10).toFixed(1)) + ' L700 1400 L-700 1400 Z';
+    let shine = '';
+    for (let x = -120; x <= -20; x += 10) {
+      const y = S.off + S.amp * Math.sin(x * 2 * Math.PI / 150) + 14;
+      shine += (shine ? ' L' : 'M') + x + ' ' + y.toFixed(1);
+    }
+    const bub = [[-60, 60, 6, 0.5], [40, 120, 4, 0.4], [110, 40, 8, 0.35], [-140, 160, 5, 0.4], [20, 230, 7, 0.3], [150, 190, 3, 0.5]];
+    const bubbles = stage === 'hint' || stage === 'fallback' ? [] : bub.map(([x, dy, r, o]) => ({ x, y: S.off + dy, r, o }));
+    return {
+      tf: 'translate(' + cx + ' ' + cy + ') rotate(' + S.a + ')',
+      frontPath, backPath, shinePath: shine,
+      bubbles,
+      showHint: stage === 'hint' || stage === 'early',
+      hintO: stage === 'hint' ? 1 : 0.45,
+      hintW: stage === 'hint' ? 180 : 140,
+      hintH: stage === 'hint' ? 154 : 120,
+      isFallback: stage === 'fallback'
+    };
+  }
 }
 </script>
 </body>

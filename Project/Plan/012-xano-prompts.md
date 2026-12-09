@@ -130,9 +130,9 @@ For Done, not deleted, not safeguarding stories, newest first: for each page wit
 2. Delete test/tts_spike.
 ```
 
-## R11: target words for "Show the sounds"
+## R11: target words for "Show the sounds" (DRAFT: being re-scoped 09/12; the gpt-6-luna switch is done, so this changes the live story-text record)
 ```
-Two changes. Change nothing else. Do this together with, or after, the gpt-6-luna switch of the story-text record (strict structured outputs), so the story-text schema changes once.
+Two changes. Change nothing else.
 1. Table "instant story pages": add phonics_words (json, nullable).
 2. The default "story-text" data_models record and generate_story_page_text: when the story has a phonics focus (phonics_phase_stage_id set), each page in the output schema also returns phonics_words: [{word, grapheme}], the words on that page that use one of the focus graphemes for that sound (e.g. {"word": "rain", "grapheme": "ai"}; never "said" for "ai"), and only graphemes from the list given. Add to the phonics line of the prompt: "For each page, list the words you used that practise these graphemes, with the grapheme each one practises." Stories without a focus: phonics_words is an empty list. Save it on each page.
 3. In the save step, drop any item whose word isn't in that page's text or whose grapheme isn't in the focus list.
