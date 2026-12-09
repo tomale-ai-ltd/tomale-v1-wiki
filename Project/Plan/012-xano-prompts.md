@@ -1,6 +1,6 @@
 ---
 type: plan
-title: "012 bookshelf and e-reader: Xano AI prompts (R0–R10) and Postman folder 10"
+title: "012 bookshelf and e-reader: Xano AI prompts (R0–R11) and Postman folder 10"
 project: tomale-rn-v1
 status: draft
 date: 2026-12-08
@@ -129,6 +129,16 @@ For Done, not deleted, not safeguarding stories, newest first: for each page wit
 1. Delete function "ai pipeline/create_tts_audio" (unused prototype; it uploads to Google Drive with the long-lived google_serviceAccountKey). Show me any reference to it first; there should be none.
 2. Delete test/tts_spike.
 ```
+
+## R11: target words for "Show the sounds"
+```
+Two changes. Change nothing else. Do this together with, or after, the gpt-6-luna switch of the story-text record (strict structured outputs), so the story-text schema changes once.
+1. Table "instant story pages": add phonics_words (json, nullable).
+2. The default "story-text" data_models record and generate_story_page_text: when the story has a phonics focus (phonics_phase_stage_id set), each page in the output schema also returns phonics_words: [{word, grapheme}], the words on that page that use one of the focus graphemes for that sound (e.g. {"word": "rain", "grapheme": "ai"}; never "said" for "ai"), and only graphemes from the list given. Add to the phonics line of the prompt: "For each page, list the words you used that practise these graphemes, with the grapheme each one practises." Stories without a focus: phonics_words is an empty list. Save it on each page.
+3. In the save step, drop any item whose word isn't in that page's text or whose grapheme isn't in the focus list.
+4. GET /instant_stories/{id}: add "phonics_words" to the pages output list (R5).
+```
+Postman: 9F gains a check that a phonics story's pages have `phonics_words`, each word present in the page text.
 
 ## Postman folder 10 (Bookshelf and reader)
 

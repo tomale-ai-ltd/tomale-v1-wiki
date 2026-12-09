@@ -6,7 +6,7 @@ Cursor copies it to `.docs/prd/012-bookshelf-reader.md` in the prep commit, befo
 Sources: [[PRD-E-Reader]] (2.1, incl. §5a), [[v1-feature-map]] F-bookshelf, [[story-creation-flow]], [[security-model]], [[backend-xano]], [[pre-launch-checklist]] (two Slice 300 items), [[read-stories-aloud-with-google-tts-through-the-gateway]], the 011 cover screen (1106).
 Checked 08/12 against: app repo main `3ce35b3`, Xano mirror `6c0ed0f` (sync 04/12), gateway main `07049a3` (`contracts/gateway.openapi.yaml`).
 Kyle's 08/12 answers: read-to-me is in 012 and never holds up a story; Home dashboard (F-home) is out; reading progress goes on the server per profile, with an estimated reading time (reverses the V2 backlog line); the reader opens in single page on phones and book spread on large screens, and the child's own choice then wins.
-Backend: [[012-xano-prompts]] (R0–R10, Postman folder 10). App work on Bookshelf and detail can start once R1 and R5–R7 are published; the reader's audio needs R0–R4 (and a narrated story) before the phone pass.
+Backend: [[012-xano-prompts]] (R0–R11, Postman folder 10). App work on Bookshelf and detail can start once R1 and R5–R7 are published; the reader's audio needs R0–R4 (and a narrated story) before the phone pass.
 Mock-ups: Design canvas "Tomale Bookshelf and reader screens (012)" (https://claude.ai/artifact/RMx6wfvjQoq1hncJESyGiB), boards 1201–1206 and 1208 (1207 controls is a state of 1205), exported to `Project/Design/012-bookshelf-reader/` with a README of states. Cursor copies that folder into `specs/012-bookshelf-reader/design/`; it can't open the canvas.
 -->
 
@@ -24,10 +24,11 @@ A child or parent finds a finished story on the Bookshelf, opens it, and reads i
 - **Turn your device (1203):** tapping Read opens the reader in landscape. While the phone is still held upright, a calm full-screen prompt with a rotating-phone animation ("Turn your phone sideways to read") covers the reader until it's turned. Reduce Motion: a still picture.
 - **Reader cover (1204):** the cover picture full screen, title and subtitle, a big round play button, and a close button. Play opens page 1, or the saved page.
 - **Pages (1205 single, 1206 spread):** single page gives the picture most of the screen (about two thirds, edge to edge, top to bottom) and sets the text in a cream column on the right with a small "Page 4 of 12" eyebrow; text that doesn't fit scrolls inside the column, with a soft fade and a "More" hint at the bottom. A thin progress line runs along the bottom of the picture. Spread shows the picture on the left half and the text on the right, like an open book. Pages change only by swiping (right-to-left forward, left-to-right back, with a page-turn animation; Reduce Motion: a cross-fade): no on-screen arrows, to save space. A vertical drag in the text column scrolls the text; a horizontal swipe anywhere turns the page.
-- **Finished (1208):** turning past the last page shows a celebration splash over it: a card springs up with the main character's picture and a star, "You finished it!", "[Title] is on your Bookshelf with a Read ribbon.", one confetti burst (Reduce Motion: none), "Read again" and "Bookshelf". It replaces a separate end page.
+- **Finished (1208):** turning past the last page shows a celebration splash over it: a card springs up with the main character's picture and a star, "The End", "[Title] is on your Bookshelf with a Read ribbon.", one confetti burst (Reduce Motion: none), "Read again" and "Bookshelf". It replaces a separate end page.
 - **Controls (1207):** hidden while reading; tap the picture to show them, they fade after 4 seconds. Round 52-point icon buttons over the picture: close (top left); layout toggle, **Read to me** and **Turn pages for me** (bottom left), each with an accessibility label. While Tomale reads, a small "Reading" chip sits next to the page number even with the controls hidden.
   - **Read to me:** Tomale's voice reads the page. With autoplay on, the page turns about a second after the narration ends and the next page starts. Turning the page by hand stops the current narration and starts the next page's. A page whose narration isn't ready yet shows the control greyed out with "Tomale's voice is still getting ready" (once per story); reading carries on silently.
-  - **Default layout:** single page when the landscape screen is under about 900 points wide (most phones), spread from 900 up (large iPhones and iPads). Once a profile chooses a layout, that choice is used on this device from then on. The threshold is one constant, tuned on the phone pass.
+  - **Default layout:** single page on every screen (Kyle 09/12: it keeps the most room for the picture). The spread is there to switch to; once a profile chooses a layout, that choice is used on this device from then on.
+- **Show the sounds (phonics stories only):** a "Sounds" button joins the controls when the story has a phonics focus. On, the stage's tricky words are bold with a sunflower underline, and the focus sounds are coloured inside the words that use them ("r**ai**n", "b**oa**t"). It stays on for that profile on this device. The highlight appears with the page (a one-off shimmer is fine; nothing loops). Sound highlights come from the target words the story generation returns for each page, not from matching letters (letter matching would mark "said" as an "ai" word); stories made before that change, or a page with no list, show the tricky words only (an exact word match).
 - **Couldn't load (shared):** a story that won't load shows "We couldn't open this story." with "Try again" and "Back". A page picture that fails to load refetches the story once (signed links expire, see below), then shows the cream tile with the page text.
 
 ## Scope (this slice only)
@@ -47,7 +48,7 @@ A child or parent finds a finished story on the Bookshelf, opens it, and reads i
 
 - Home dashboard (F-home, M5h): later, once its PRD is written. Home keeps its 011 lists.
 - The store's preview mode (gift message, "continue to payment"): built with the Store (013). The reader takes a `mode` prop so 013 can add it.
-- Word highlighting, synced narration, Toniebox, downloads, PDFs, offline audio files, custom fonts.
+- Read-along (highlighting the sentence or word being narrated): a follow-on slice, with narration per sentence (Chirp 3 HD gives no word timings). Toniebox, downloads, PDFs, offline audio files, custom fonts.
 - Showing anyone reading stats in the app (parents included): the data is for Tomale's own product metrics for now.
 - Per-page reading time, which pages were skipped, narration listening time.
 - Search, sorting or filtering the Bookshelf; "favourite" stories.
@@ -62,13 +63,14 @@ A child or parent finds a finished story on the Bookshelf, opens it, and reads i
 
 ## State Management
 
-`store/readingStore.ts` (Zustand persist, keyed by profile id): `{[story_id]: {last_page, read, last_read_at, unsent_seconds}}`, the preferred layout, the read-to-me and autoplay toggles. Cleared with the other household caches on sign-out, Start again and a new sign-in (`store/clearHousehold.ts`). The Bookshelf list and the open story are in memory and refetched on focus; no image or audio URL is persisted.
+`store/readingStore.ts` (Zustand persist, keyed by profile id): `{[story_id]: {last_page, read, last_read_at, unsent_seconds}}`, the preferred layout, the read-to-me, autoplay and sounds toggles. Cleared with the other household caches on sign-out, Start again and a new sign-in (`store/clearHousehold.ts`). The Bookshelf list and the open story are in memory and refetched on focus; no image or audio URL is persisted.
 
 ## Data the app needs (from [[012-xano-prompts]])
 
 - `audio` per page on `GET /instant_stories/{id}` (null until narrated), with an explicit output list (child trim).
 - `reading {last_page, read, last_read_at}` on the list and the detail, for the active profile.
 - `POST /instant_stories/{id}/reading {last_page, seconds}` → `{reading}`.
+- `phonics_words` per page on `GET /instant_stories/{id}` (`[{word, grapheme}]`, empty when none).
 - `DELETE /instant_stories/{id}`: parent only (a child only their own Draft), refusals with `payload.code`.
 - No new error codes: `PARENT_PROFILE_REQUIRED`, `STORY_NOT_FOUND` and `STORY_NOT_READY` are already live (constitution 1.7.0). The constitution's note that `STORY_NOT_READY` is an order of an unfinished story widens to "or reading progress on one" (a PATCH in the prep commit).
 
