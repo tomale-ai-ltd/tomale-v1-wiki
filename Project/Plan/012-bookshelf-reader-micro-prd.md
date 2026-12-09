@@ -1,7 +1,7 @@
 # 012-bookshelf-reader -- Bookshelf and e-reader -- Find a story, read it, hear it #
 
 <!--
-Micro-PRD for speckit 012 (roadmap M5, Slice 300). Drafted by Claude 08/12; Kyle's answers of 08/12 folded in (parent-only delete, read-to-me off by default, dev gateway); route choice pending.
+Micro-PRD for speckit 012 (roadmap M5, Slice 300). Drafted by Claude 08/12; approved by Kyle 09/12 (answers of 08–09/12 folded in). Reader routes: shared `stories/[id]` routes (option A, Kyle did not object).
 Cursor copies it to `.docs/prd/012-bookshelf-reader.md` in the prep commit, before `/speckit.specify` (operating-model §3.3). Vault copy is the master until the spec exists.
 Sources: [[PRD-E-Reader]] (2.1, incl. §5a), [[v1-feature-map]] F-bookshelf, [[story-creation-flow]], [[security-model]], [[backend-xano]], [[pre-launch-checklist]] (two Slice 300 items), [[read-stories-aloud-with-google-tts-through-the-gateway]], the 011 cover screen (1106).
 Checked 08/12 against: app repo main `3ce35b3`, Xano mirror `6c0ed0f` (sync 04/12), gateway main `07049a3` (`contracts/gateway.openapi.yaml`).

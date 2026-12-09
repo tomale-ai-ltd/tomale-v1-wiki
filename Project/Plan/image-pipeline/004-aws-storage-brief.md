@@ -34,6 +34,8 @@ Mirror GCP's project split using AWS Organizations (one bill, shared credits).
 6. Budgets on gross spend in each member account (credits excluded from the budget's charge types), alerts 25/50/75/90/100% to kyle@tomale.ai ([[track-cloud-budgets-on-gross-spend]]).
 7. Optional but recommended: an SCP on the two member accounts that denies actions outside `eu-west-2`, exempting global services (IAM, CloudFront, Organizations, STS, Budgets, Support, and `us-east-1` for CloudFront-related calls). Cursor proposes the policy JSON; Kyle applies it in the console.
 
+**Accounts (created 09/12):** management `Tomale.ai` 811441671706 (kyle@tomale.ai); `tomale-image-dev` **515976796381** (aws-dev@tomale.ai); `tomale-image-prod` **808016812648** (aws-prod@tomale.ai). Root OU `r-s9ov`.
+
 ## 1. Terraform layout
 
 - `infra/aws/bootstrap/` (applied once per account by Kyle locally with the SSO profile, `dev`/`prod` workspaces like the GCP bootstrap): S3 state bucket (versioned, SSE, Block Public Access, TLS-only policy; S3 native locking with `use_lockfile`, no DynamoDB), the GitHub OIDC identity provider `token.actions.githubusercontent.com`, and two roles:
