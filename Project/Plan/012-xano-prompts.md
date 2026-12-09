@@ -30,7 +30,7 @@ Create a custom function test/tts_spike, input text text (default "Once upon a t
 5. On HTTP 200 the body is raw audio/mpeg bytes. storage.create_file_resource (filename "spike.mp3") from the response, then save it as a public audio file (storage.create_attachment or the audio equivalent) and return its URL.
 6. Return {status, characters, cost_usd, url}: status from the response, characters and cost from the response headers X-Tomale-Characters and X-Tomale-Cost-Usd. Show me how the headers come back (a list of "Name: value" strings or an object) so later prompts read them the right way.
 ```
-Pass = HTTP 200, a URL that plays the sentence, `characters` 54 or so, `cost_usd` with six decimals. A 401 means the body or timestamp didn't match what was signed. Delete `test/tts_spike` after R3 is published.
+Pass = HTTP 200, a URL that plays the sentence, `characters` 54 or so, `cost_usd` with six decimals. A 401 means the body or timestamp didn't match what was signed. **Passed 09/12** (the spike was never published and has since been deleted; its code is in the 09/12 chat and in the raw note's summary).
 
 ## R1: schema
 ```
@@ -56,15 +56,26 @@ The gateway sets speaking rate (0.9), volume (-5 dB) and the MP3 format itself, 
 
 ## R3: the gateway call
 ```
-Create a custom function gateway/tts. Inputs: text text, text voice (optional). Request history off (history = 0). Change nothing else.
-Do exactly what test/tts_spike does (R0 passed 09/12: the JSON string from the lambda goes straight into api.request params and is sent unchanged; the headers parser handles a list of "Name: value" strings or an object, names lower-cased; the MP3 saves with storage.create_file_resource then storage.create_attachment, access public), with {"text", "voice"} in the body when voice is set, but don't save anything. Return:
-- 200 → {ok: true, retryable: false, status: 200, file: <the file resource>, characters: <X-Tomale-Characters cast to int>, cost_usd: <X-Tomale-Cost-Usd cast to decimal>} (both headers arrive as strings)
-- 429 → {ok: false, retryable: true, status, code: "RATE_LIMITED", retry_after_seconds: <Retry-After header, default 30>}
-- 502, a timeout or no response → {ok: false, retryable: true, status, code: "TTS_UPSTREAM"}
-- 503 → {ok: false, retryable: true, status, code: "KILL_SWITCH", retry_after_seconds: 300}
-- 400, 401, 413 or anything else → {ok: false, retryable: false, status, code: <payload code if present, else "TTS_FAILED">}
-Never return or log the secret, the signature or the request headers. Never put the audio bytes in a log.
+Create a custom function gateway/tts. Inputs: text text (required), text voice (optional), text filename (required). Request history off (history = 0): it uses a secret. Change nothing else.
+1. One api.lambda (timeout 10), exactly this pattern (it passed in the 09/12 spike):
+   const crypto = require("crypto");
+   const payload = { text: $input.text };
+   if ($input.voice) payload.voice = $input.voice;
+   const body = JSON.stringify(payload);
+   const timestamp = Math.floor(Date.now() / 1000).toString();
+   const signature = crypto.createHmac("sha256", $env.xano_to_gateway_hmac).update(timestamp + "." + body, "utf8").digest("hex");
+   return { body, timestamp, signature };
+2. Inside a try_catch: api.request POST $env.image_gateway_url ~ "/v1/tts", timeout 30, params = the lambda's body string (sent unchanged; never an object), headers "Content-Type: application/json", "X-Tomale-Timestamp: " ~ timestamp, "X-Tomale-Signature: " ~ signature. A thrown error (timeout, no connection) → return {ok: false, retryable: true, status: 0, code: "TTS_UPSTREAM"}.
+3. Read response headers as a list of "Name: value" strings (match names lower-cased), with a fallback if they come back as an object.
+4. Return by status:
+   - 200 → storage.create_file_resource (filename = input filename, filedata = response.result), then save it with the storage call whose result can be written to an `audio` field ("instant story pages".audio is type audio; use the audio-specific storage call if XanoScript has one, else storage.create_attachment, and tell me which), access "public", same filename. Return {ok: true, retryable: false, status: 200, attachment: <the saved attachment>, characters: <x-tomale-characters cast to int>, cost_usd: <x-tomale-cost-usd cast to decimal>}.
+   - 429 → {ok: false, retryable: true, status, code: "RATE_LIMITED", retry_after_seconds: <retry-after header cast to int, default 30>}
+   - 502 → {ok: false, retryable: true, status, code: "TTS_UPSTREAM"}
+   - 503 → {ok: false, retryable: true, status, code: "KILL_SWITCH", retry_after_seconds: 300}
+   - 400, 401, 413 or anything else → {ok: false, retryable: false, status, code: <response.result.code if present, else "TTS_FAILED">}
+Never return or log the secret, the signature or the request headers, and never build a URL by hand (whoever saves the attachment reads its url from the field).
 ```
+Test in Run & Debug with text "Pip found a big red ball.", filename "r3-test.mp3" → ok true, characters 25, a cost; then the attachment appears in Public files and plays. Then with voice "not-a-voice" → ok false, retryable false, code "VOICE_NOT_ALLOWED".
 
 ## R4: page-audio jobs (executor, worker, orchestrator)
 ```
@@ -74,8 +85,8 @@ A. New function "ai pipeline/executor_page_audio". Inputs as executor_page_image
 1. Load the job and the executor run; precondition as executor_page_image (run exists and matches the job). Set executor_runs.started_at; extend the job's lease as executor_page_image does.
 2. Load the page (instant_story_pages_id) and its story. If the page or story is missing, the story is deleted, or the page text is empty: mark the job complete, the run success with executor_result {skipped: <reason>}, and stop.
 3. Load the default active "data models" record of type "page-audio"; none → terminal (step 6).
-4. function.run gateway/tts with the page text and model_settings.voice.
-5. ok → save the file as a public attachment named <story id>_<page id>_<job id>_page.mp3 (storage.create_attachment, as R0); db.edit the page: audio = the saved attachment object, last_modified_at = now. Never build a URL by hand: reads output "audio.url" and Xano generates it, as it does for "image.url" (R0's hand-built $api_baseurl ~ path URL pointed at the API group and failed). Add a token_usage row: users_id from the story, entity "instant_story_page", entity_id the page id, image_jobs_id, type "story_audio", characters, estimated_cost_usd = cost_usd, provider and model from the record ("google-tts-via-gateway", the voice), result "success", attempt_number = job.attempt, completed_at now. Job complete, run success.
+4. function.run gateway/tts with the page text, model_settings.voice and filename <story id>_<page id>_<job id>_page.mp3 (gateway/tts saves the public attachment).
+5. ok → db.edit the page: audio = the returned attachment, last_modified_at = now. Never build a URL by hand: reads output "audio.url" and Xano generates it, as it does for "image.url". Add a token_usage row: users_id from the story, entity "instant_story_page", entity_id the page id, image_jobs_id, type "story_audio", characters, estimated_cost_usd = cost_usd, provider and model from the record ("google-tts-via-gateway", the voice), result "success", attempt_number = job.attempt, completed_at now. Job complete, run success.
 6. Not ok and retryable → job error_retry, retry_at = now + (retry_after_seconds, else $env.image_retry_base_backoff_seconds as an integer), priority + 10, as executor_page_image's retry branch; for code "KILL_SWITCH" also set attempt back by one so a switched-off gateway doesn't use up attempts. Not ok and not retryable → job error_terminal and a token_usage row with result "error". Both: run error with executor_result {status, code} only (small fields, never the audio or text).
 7. The error and terminal handling sits outside the success branch, so a failed job never stays processing.
 
@@ -131,7 +142,7 @@ For Done, not deleted, not safeguarding stories, newest first: for each page wit
 ## R10: clean-up
 ```
 1. Delete function "ai pipeline/create_tts_audio" (unused prototype; it uploads to Google Drive with the long-lived google_serviceAccountKey). Show me any reference to it first; there should be none.
-2. Delete test/tts_spike.
+2. test/tts_spike: already gone (it was never published; deleted 09/12).
 ```
 
 ## R11: sound words for "Show the sounds" (phonics stories only)
