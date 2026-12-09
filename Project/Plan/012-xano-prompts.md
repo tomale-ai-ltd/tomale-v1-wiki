@@ -1,6 +1,6 @@
 ---
 type: plan
-title: "012 bookshelf and e-reader: Xano AI prompts (R0–R11) and Postman folder 10"
+title: "012 bookshelf and e-reader: Xano AI prompts (R0–R12) and Postman folder 10"
 project: tomale-rn-v1
 status: draft
 date: 2026-12-08
@@ -130,15 +130,72 @@ For Done, not deleted, not safeguarding stories, newest first: for each page wit
 2. Delete test/tts_spike.
 ```
 
-## R11: target words for "Show the sounds" (DRAFT: being re-scoped 09/12; the gpt-6-luna switch is done, so this changes the live story-text record)
+## R11: sound words for "Show the sounds" (phonics stories only)
+
+Scoped with Kyle 09/12: a separate tagging call after the text is written (the story-text record and its prompt stay exactly as they are); only stories made with a phonics focus; only the story's own stage's graphemes; the sound each grapheme makes is the one Tomale Phonics gives it (its `ipa` and `example_words`), with no separate accent rules; existing phonics stories get backfilled. Tricky words need no AI: the app matches the stage's `tricky_words` (already on `GET /instant_stories/{id}`) exactly. Checked against the live story-text record (id 20, `gpt-6-luna`, strict JSON schema) exported 09/12.
+
+### R11a: schema and the data model record
+```
+Schema change and one new data_models row. Don't change any endpoint or function.
+1. Table "instant story pages": add phonics_words (json, nullable). null = not tagged; [] = tagged, none found.
+2. Table "data models": add "phonics-tag" to the type enum.
+3. Table token_usage: add "phonics_tag" to the type enum.
+4. Add a data_models row: slug "tomale_phonics_tag_v_1_0", name "Tomale Phonics Tag V1.0", type "phonics-tag", version "1.0", is_default true, status "active".
+   model_settings: copy the story-text record's (id 20) url, model "gpt-6-luna", provider, pricing, reasoning_effort "none", max_completion_tokens 2000, and set temperature 0.
+   output_schema:
+   {"type":"object","title":"Tomale Phonics Tag v1.0","additionalProperties":false,"required":["pages"],
+    "properties":{"pages":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","words"],
+      "properties":{"id":{"type":"integer","description":"The page id given"},
+        "words":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["word","grapheme"],
+          "properties":{"word":{"type":"string","description":"The word exactly as written in the page text"},
+            "grapheme":{"type":"string","description":"One grapheme from the list given"}}}}}}}}}
+   prompt_template:
+   "You help children practise phonics while they read. You will receive a list of graphemes, each with the sound it makes in this phonics scheme (IPA) and example words, and the pages of a short story.
+   For each page, list the words in which one of the given graphemes spells that grapheme's sound, as in its example words.
+   Rules:
+   - Use only the graphemes given. Never add others.
+   - Leave a word out when the letters appear but spell a different sound (for example, 'said' does not practise 'ai' as in 'rain').
+   - Copy each word exactly as it appears in the page text, without punctuation.
+   - List a word once per page, even if it appears more than once.
+   - If a page has no such words, return an empty list for it.
+   - Return every page id you were given, and only those.
+   Return JSON only."
+```
+
+### R11b: the tagging function
+```
+New custom function phonics/tag_story_words. Input: int instant_stories_id. history = 0 (it carries children's story text). Change nothing else.
+1. Load the story. If it's missing, deleted, has blocked_kind "safeguarding", or phonics_phase_stage_id is null: return {tagged: false} and stop.
+2. Load its pages (id, text), ordered by page_number. Load the stage's graphemes with function.run phonics/phonics_graphemes_by_stage (stage_id = phonics_phase_stage_id): keep grapheme, ipa, example_words. If there are no graphemes, set phonics_words = [] on every page and return {tagged: true}.
+3. Load the default active "data models" record of type "phonics-tag".
+4. Call the model exactly as generate_story_page_text calls story-text (same api.request shape: model, reasoning_effort when set, temperature, system = prompt_template, response_format json_schema with name = slug, schema = output_schema, strict true; timeout 60). User message: JSON {graphemes: [{grapheme, ipa, example_words}], pages: [{id, text}]}.
+5. One retry on a non-2xx response or a decode failure. Record token_usage for each attempt (users_id from the story, entity "instant_story", entity_id the story id, type "phonics_tag", tokens from usage, provider, model, result, attempt_number).
+6. Validate before saving, per page: drop any page id that isn't this story's; drop an item whose grapheme isn't one of the stage's graphemes (case-insensitive), whose word doesn't appear in that page's text as a whole word (case-insensitive), or whose grapheme isn't inside the word; drop duplicates. Save phonics_words on each returned page (pages the model left out get []).
+7. On failure after the retry: leave phonics_words as it is (null) and return {tagged: false}. Never change the story's status, and never throw: a failed tag must not affect generation (the reader then shows tricky words only).
+8. Return {tagged: true, pages: <count>, words: <total kept>}.
+```
+
+### R11c: run it after the text, and backfill
 ```
 Two changes. Change nothing else.
-1. Table "instant story pages": add phonics_words (json, nullable).
-2. The default "story-text" data_models record and generate_story_page_text: when the story has a phonics focus (phonics_phase_stage_id set), each page in the output schema also returns phonics_words: [{word, grapheme}], the words on that page that use one of the focus graphemes for that sound (e.g. {"word": "rain", "grapheme": "ai"}; never "said" for "ai"), and only graphemes from the list given. Add to the phonics line of the prompt: "For each page, list the words you used that practise these graphemes, with the grapheme each one practises." Stories without a focus: phonics_words is an empty list. Save it on each page.
-3. In the save step, drop any item whose word isn't in that page's text or whose grapheme isn't in the focus list.
-4. GET /instant_stories/{id}: add "phonics_words" to the pages output list (R5).
+A. ai pipeline/generate_story_page_text: after the page texts are saved and the story is set to In Queue, and only when the story's phonics_phase_stage_id is set, run phonics/tag_story_words with runtime_mode "async-shared" inside a try_catch, before (and independent of) the orchestrator call. Stories without a phonics focus are untouched.
+B. New custom function admin/backfill_phonics_words. Inputs: int limit (default 20), bool dry_run?. For stories not deleted, not safeguarding, status "Done", with phonics_phase_stage_id set and at least one page where phonics_words is null: run phonics/tag_story_words for each (one at a time), newest first, up to limit. Return {stories, tagged}. dry_run only counts. Run by hand from Run & Debug.
+C. GET /instant_stories/{id}: add "phonics_words" to the pages output list (with R5).
 ```
-Postman: 9F gains a check that a phonics story's pages have `phonics_words`, each word present in the page text.
+Postman: 9F gains a check that a new phonics story's pages have `phonics_words` (an array) within a few minutes, every word present in its page text and every grapheme in the stage's list; a non-phonics story's pages keep `phonics_words` null. 10A-1 checks `phonics_words` is in the page output.
+
+## R12: favourite stories (same mechanism as characters)
+```
+Two changes. Change nothing else. Mirror PATCH /characters/{characters_id}/flags.
+1. Table "instant stories": add bool is_favourite (default false).
+2. New PATCH /instant_stories/{instant_stories_id}/flags. Authentication required (users). Input: bool? is_favourite? (nullable, checked with !== null, as the characters endpoint).
+   - is_favourite === null → inputerror payload {code "NOTHING_TO_UPDATE", message "At least one flag must be provided."}.
+   - Load the story with the same visibility rule as GET /instant_stories/{id} (a child only their own passed or approved stories; a parent any on the account; never a safeguarding story; never deleted). Not visible → notfound payload {code "STORY_NOT_FOUND", message "Story not found."}. status !== "Done" → inputerror payload {code "STORY_NOT_READY", message "This story isn't ready yet."}.
+   - Any profile may change it (no parent check, as for characters). db.edit only is_favourite and last_modified_at (no enforce_hidden_fields line).
+   - Return {id, is_favourite}.
+3. GET /instant_stories (list, the default branch) and GET /instant_stories/{id}: add is_favourite to the output. Redacted awaiting cards get nothing extra.
+```
+Postman 10E: favourite a Done story → `is_favourite` true on the list and detail; unfavourite → false; empty body → `NOTHING_TO_UPDATE`; a Draft → `STORY_NOT_READY`; the child on a parent-made story → `STORY_NOT_FOUND`.
 
 ## Postman folder 10 (Bookshelf and reader)
 

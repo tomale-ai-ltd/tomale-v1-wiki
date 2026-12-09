@@ -21,10 +21,14 @@ a{color:#1b7b7a}a:hover{color:#145e5d}
 <dc-import name="Art" kind="dragon" hint-size="390px,300px"></dc-import>
 <a href="Main.dc.html" aria-label="Back" style="position: absolute; left: 16px; top: 54px; width: 48px; height: 48px; border-radius: 999px; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(43,31,28,0.12)">
 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2b1f1c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<div style="position: absolute; right: 16px; top: 54px; display: flex; gap: 8px">
+<button type="button" aria-pressed="{{favPressed}}" aria-label="{{favLabel}}" style="width: 48px; height: 48px; border-radius: 999px; border: 0; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(43,31,28,0.12)">
+<svg viewBox="0 0 24 24" width="26" height="26" fill="{{favFill}}" stroke="#2b1f1c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></button>
 <sc-if value="{{isParent}}" hint-placeholder-val="{{ true }}">
-<button type="button" aria-label="More options" style="position: absolute; right: 16px; top: 54px; width: 48px; height: 48px; border-radius: 999px; border: 0; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(43,31,28,0.12)">
+<button type="button" aria-label="More options" style="width: 48px; height: 48px; border-radius: 999px; border: 0; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(43,31,28,0.12)">
 <svg viewBox="0 0 24 24" width="24" height="24" fill="#2b1f1c" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
 </sc-if>
+</div>
 <sc-if value="{{isRead}}" hint-placeholder-val="{{ false }}">
 <span style="position: absolute; right: 16px; bottom: 16px; padding: 4px 12px; border-radius: 999px; background: #fcca37; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase">Read</span>
 </sc-if>
@@ -91,7 +95,7 @@ a{color:#1b7b7a}a:hover{color:#145e5d}
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"profile":{"editor":"enum","options":["child","parent"],"default":"parent"},"progress":{"editor":"enum","options":["new","started","read"],"default":"started"},"deleteSheet":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1040}}'>
+<script type="text/x-dc" data-dc-script data-props='{"profile":{"editor":"enum","options":["child","parent"],"default":"parent"},"progress":{"editor":"enum","options":["new","started","read"],"default":"started"},"deleteSheet":{"editor":"boolean","default":false},"favourite":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1040}}'>
 class Component extends DCLogic {
   renderVals() {
     const parent = (this.props.profile ?? 'parent') === 'parent';
@@ -101,7 +105,10 @@ class Component extends DCLogic {
       started: p === 'started',
       notStarted: p !== 'started',
       isRead: p === 'read',
-      showSheet: parent && this.props.deleteSheet === true
+      showSheet: parent && this.props.deleteSheet === true,
+      favFill: this.props.favourite === false ? '#ffffff' : '#fcca37',
+      favPressed: this.props.favourite === false ? 'false' : 'true',
+      favLabel: this.props.favourite === false ? 'Add to favourites' : 'Remove from favourites'
     };
   }
 }

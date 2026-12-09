@@ -4,8 +4,8 @@ Drawn 08/12 on the Claude Design canvas "Tomale Bookshelf and reader screens (01
 
 | Board | File | States (`data-props`) |
 |---|---|---|
-| 1201 Bookshelf: Carry on reading carousel, All stories grid | `Main.dc.html` | `profile`: child (waiting card, four tabs), parent ("Needs your OK" tag, Store tab) · `empty` |
-| 1202 Story detail (the 011 cover, now with Read) | `Detail.dc.html` | `profile`: child, parent ("…" menu) · `progress`: new, started ("Carry on reading", page N of 12, Start again), read (ribbon) · `deleteSheet` (parent) |
+| 1201 Bookshelf: Carry on reading carousel, search, sort, filter chips, All stories grid with stars | `Main.dc.html` | `profile`: child (waiting card, four tabs), parent ("Needs your OK" tag, Store tab) · `filter`: All, Favourites, Not read yet · `search` (query "pip") · `empty` |
+| 1202 Story detail (the 011 cover, now with Read) | `Detail.dc.html` | `profile`: child, parent ("…" menu) · `progress`: new, started ("Carry on reading", page N of 12, Start again), read (ribbon) · `deleteSheet` (parent) · `favourite` (star) |
 | 1203 Pour to read: hint (component with every state) | `Rotate.dc.html` | `stage`: hint, early, mid, full, fallback |
 | 1203a Early pour (about 25°) | `Pour1203a.dc.html` | imports `Rotate` with `stage="early"` |
 | 1203b Mid pour (about 50°) | `Pour1203b.dc.html` | `stage="mid"` |
