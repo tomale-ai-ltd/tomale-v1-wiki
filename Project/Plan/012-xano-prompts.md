@@ -236,6 +236,23 @@ Two changes. Change nothing else.
 ```
 Postman: 2A-4 returns 3 ideas, five runs in a row.
 
+## 012 backend test run (one pass, after R0–R13 and F1)
+
+Before: `git pull` the mirror; Postman environment on the confirmed `test_mode` parent account with a child profile; story 748 (Done, narrated) as the reader fixture. Record ids as you go.
+
+1. **Generation and narration (folder 2):** 2A-1, 2A-2, 2A-3, 2A-4 (twice: 3 ideas each), 2A-5 (idea, characters, theme), 2B-1. After about 5 minutes: 12 `page-audio` jobs `complete`, `audio` on every page and playable, 12 `story_audio` rows in `token_usage` with `characters` and a cost, the story Done as before, and British spelling in the text.
+2. **Sound tagging (R11):** make a phonics story (folder 9 with `phonicsStageId` 10, or 2A-3 after setting a stage). Within a minute of In Queue: `phonics_words` on every page (an array), a `phonics_tag` row with result success (this also proves `gpt-6-luna` accepts temperature 0), every word present in its page and every grapheme in the stage's list. Read three pages by eye: no "said"-type mistakes.
+3. **Story detail (R5):** `GET /instant_stories/748` as the parent: 12 pages with `audio.url` and `phonics_words`, `is_favourite`, `reading`, the approval fields, and none of `users_id`, `data_models_id`, `story_pdf`. As the child on its own Done story: no `approval_state`, `blocked_reason` or approval fields. As the child on a parent-made story: 404 `STORY_NOT_FOUND`.
+4. **Bookshelf list (R6):** `GET /instant_stories` as the parent: `reading` and `is_favourite` on each story. As the child: waiting cards unchanged. `?in_progress=true` and `?status=Draft` unchanged (folder 9: 9A-3, 9B-2, 9D-3).
+5. **Reading progress (R7):** on 748: `{page 3, seconds 40}` → `read` false; `{page 12, seconds 90}` → `read` true; `{page 99, seconds 99999}` → `last_page` 12 and at most 600 seconds added; a Draft → `STORY_NOT_READY`; the child's progress on its own story separate from the parent's.
+6. **Favourites (R12):** `{favourite: true}` then `false` on 748, checked on the list and detail; `{}` → `NOTHING_TO_UPDATE`; a Draft → `STORY_NOT_READY`.
+7. **Delete (R8):** child on a Done story → `PARENT_PROFILE_REQUIRED`; child on its own draft → 200; parent on a throwaway Done story → 200 and gone from the list; unknown id → 404 `STORY_NOT_FOUND`.
+8. **Country (R13):** sign up throwaway accounts with `country: "US"`, without `country`, and with `"ZZ"`; `GET /auth/me` shows the US locale id, then 233, then 233. Run `locale/content_country` on the US account: "American English".
+9. **Backfills (R9, R11c):** `admin/backfill_phonics_words` and `admin/backfill_page_audio` with `dry_run: true`, then for real; narration appears on older stories within a few worker runs.
+10. **Regression:** the full run in [[test-suite]] (folders 1, 3A-NEG, 3–7 and 9) after `test/reset_fixtures`. Folder 7 (approvals) and 9 read the changed story endpoints.
+
+After: `pnpm run update:openapi` in Cursor; Kyle's notes on any failure go to Claude before fixing.
+
 ## Postman folder 10 (Bookshelf and reader)
 
 Gate with env `runReaderTests`. Uses the confirmed `test_mode` account with a Done story (fixture `readerStoryId`; let `test/reset_fixtures` clear its `reading_progress` rows) and a child profile.
