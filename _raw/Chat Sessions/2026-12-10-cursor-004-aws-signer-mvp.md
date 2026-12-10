@@ -29,5 +29,6 @@ feature: 004-feature-004-aws
 - Dev smoke waits on the two secret values, the committed public PEM, the numeric runtime unique id, and alarm-email confirmation for kyle@tomale.ai.
 
 ## Next
-- Kyle applies bootstrap (empty secret containers), puts both secret values, commits the public PEM, then merge runs apply and smoke. No workflow skip. Dev `signer_reserved_concurrency` is 10. Prod stays null while its quota is 10. Runtime unique ids are in the tfvars. Agents still do not `terraform apply`.
+- PR https://github.com/tomale-ai-ltd/tomale-image-gateway/pull/22. AWS CI jobs skip until the repository variables exist. Bootstrap is not applied.
+- Kyle, for dev only, after review: `cd infra/aws/bootstrap`, `AWS_PROFILE=tomale-dev`, `terraform init`, `terraform workspace select dev || terraform workspace new dev`, `terraform plan -var-file=dev.tfvars`, `terraform apply -var-file=dev.tfvars`. Then put both secret values from a `mktemp -d` directory, commit the public PEM, and confirm the SNS email.
 - `github-deploy` IAM is scoped to `gateway-image-writer` and `<image-bucket>-signer`. PassRole is the signer role only, with `iam:PassedToService = lambda.amazonaws.com`. AWS-managed policy attach is denied. CKV_AWS_109/110/111 no longer fire. ADR 011 records the FR-012 TLSv1 deviation.
