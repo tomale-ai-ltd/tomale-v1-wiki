@@ -33,3 +33,4 @@ feature: 004-feature-004-aws
 - Google trust mapping matches the brief: `aud` and `sub` are the runtime SA unique id, `oaud` is `https://tomale.ai/aws/<env>`. No custom OIDC provider. Live assume-role is still feature 005.
 - Log bucket: 90-day object expiry, Block Public Access, TLS-only, SSE-S3, same access posture as the image bucket.
 - `hmac_sign.py` re-exports `verify_hmac` from the gateway module. Existing HMAC tests are not edited and must pass unchanged.
+- Tasks written to `specs/004-feature-004-aws/tasks.md` (39 tasks). Next is `/speckit.analyze`, then implement. MVP is the signer unit tests, before any Terraform apply.

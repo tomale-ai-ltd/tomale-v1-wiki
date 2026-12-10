@@ -110,6 +110,8 @@ Field list checked 08/12 against what the app reads from the detail today (011 c
 Change GET /instant_stories (list). Keep every filter, the visibility rule, approval_state, the child's redacted awaiting cards and the in_progress and Draft branches exactly as they are.
 1. Load the active profile's reading_progress rows for the story ids in the response in one db.query (guard the empty list with a count check).
 2. Add reading {last_page, read, last_read_at} (null when none) to each full item. Redacted awaiting cards get nothing extra.
+3. Add "is_favourite" to the output list of the default branch (the Bookshelf), as for characters.
+Wrap every filter call inside a condition in its own brackets.
 ```
 
 ## R7: reading progress
@@ -206,7 +208,7 @@ Two changes. Change nothing else. Mirror PATCH /characters/{characters_id}/flags
    - Load the story with the same visibility rule as GET /instant_stories/{id} (a child only their own passed or approved stories; a parent any on the account; never a safeguarding story; never deleted). Not visible → notfound payload {code "STORY_NOT_FOUND", message "Story not found."}. status !== "Done" → inputerror payload {code "STORY_NOT_READY", message "This story isn't ready yet."}.
    - Any profile may change it (no parent check, as for characters). db.edit only is_favourite and last_modified_at (no enforce_hidden_fields line).
    - Return {id, is_favourite}.
-3. GET /instant_stories (list, the default branch) and GET /instant_stories/{id}: add is_favourite to the output. Redacted awaiting cards get nothing extra.
+3. Output: done in R5 (detail) and R6 (list).
 ```
 Postman 10E: favourite a Done story → `is_favourite` true on the list and detail; unfavourite → false; empty body → `NOTHING_TO_UPDATE`; a Draft → `STORY_NOT_READY`; the child on a parent-made story → `STORY_NOT_FOUND`.
 
