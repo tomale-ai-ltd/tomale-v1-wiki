@@ -5,20 +5,29 @@ branch: 004-feature-004-aws
 feature: 004-feature-004-aws
 ---
 
-# 004 analysis fixes and signer MVP
+# 004 signer cache fix and AWS Terraform
 
 ## What changed
 - Applied the eight analyze findings in `specs/004-feature-004-aws/` (spec, tasks, research, data-model). Re-ran analyze: no remaining findings, no constitution conflict.
-- Implemented Setup, Foundational and US1 only (T001–T017): `hmac_sign.py`, signer package, unit and contract tests, `scripts/build_signer_zip.sh`, `scripts/signer_smoke.py`. Existing HMAC test files were not edited. The zip script's install step repeats the arm64 platform flags; a local build wrote `dist/signer.zip` (gitignored) with `manylinux_2_28_aarch64` / `manylinux2014_aarch64` wheels and no boto3.
-- `uv run pytest`: 220 passed. `uv run ruff check .` clean. Redocly accepted `contracts/signer.openapi.yaml`. No Terraform, no AWS calls, no commit.
+- Implemented T001–T040 on `004-feature-004-aws`. No commit, no `terraform apply`, no AWS API calls.
+- Signer: `get_runtime()` now stores the Runtime on the module, so Lambda reuses one `SecretCache`. The PEM is parsed once per load or 600s refresh, not once per URL. `tests/unit/test_signer_sign.py` calls `handler()` twice without `set_runtime` and asserts one fetch and one parse.
+- Terraform under `infra/aws/`: image bucket, log bucket, CloudFront v2 logs, signer, bootstrap, writer role, analyzer, dev and prod envs. `terraform fmt`, `init -backend=false` and `validate` succeeded for bootstrap, dev and prod (AWS provider 6.75.0). tflint 0.55.1 bundled rules clean. Checkov: dev 0 failed (32 skipped), bootstrap 0 failed (9 skipped). Skips beyond CKV_AWS_86/68/374 are commented on the resource: default-certificate TLS, no WAF, no custom cert, no CMK, no cross-region replica, function URL auth NONE, log bucket not versioned.
+- `uv run pytest`: 227 passed. `uv run ruff check .` clean. Redocly accepted `contracts/signer.openapi.yaml` (info-license warning only).
+- CI workflows extended, not replaced: PR builds the zip then fmt/validate/tflint/checkov and read-only plans; empty AWS repository variables skip the plan with a notice. Dev deploy applies, smokes, then `ApplyArchiveRule`. Prod apply stays on `promote-prod.yaml` after the GCP apply. Smoke prints status codes only.
+- GCP runtime module now outputs `unique_id`. ADR 011, threat model, `infra/aws/scp-eu-west-2.json` and `infra/aws/README.md` written. Existing HMAC test files were not edited.
 
 ## Decisions
-- Cursor chose Secrets Manager id `cloudfront-url-signing-key` for the CloudFront private key. The brief only names `xano-to-signer-hmac`. T024 now uses that id.
+- Cursor chose Secrets Manager id `cloudfront-url-signing-key`. The brief only names `xano-to-signer-hmac`.
 - A method other than POST returns HTTP 405 and signs nothing.
-- Kyle's instruction: drop the spec sentence that allowed logging viewer IP. The research `record_fields` list is unchanged and does not include `c-ip`.
+- Kyle's instruction: drop the spec sentence that allowed logging viewer IP. The research `record_fields` list does not include `c-ip`.
+- Default CloudFront certificate forces security policy TLSv1. `minimum_protocol_version` is left unset. TLS 1.2 as a minimum needs a custom certificate, which is out of scope.
+- Log delivery omits the `s3:x-amz-acl` condition. BucketOwnerEnforced disables ACLs, so the CloudFront example condition would make delivery fail. SourceAccount and SourceArn stay.
+- `signer_reserved_concurrency` is null in both tfvars while the Lambda quota is 10. Set it to 10 only after the quota is 1000. Never 0.
+- `runtime_unique_id` is the placeholder `REPLACE_WITH_GCP_RUNTIME_UNIQUE_ID`. The public PEM files are not in the repo. Kyle adds both before the first plan.
 
 ## Open questions / blockers
-- None for the signer unit tests. Dev smoke still waits on Kyle's secrets, the public PEM, and the Lambda quota note already in the plan.
+- Dev smoke waits on the two secret values, the committed public PEM, the numeric runtime unique id, and alarm-email confirmation for kyle@tomale.ai.
 
 ## Next
-- US2 (bucket and CloudFront modules) when Kyle asks. Agents still do not `terraform apply`.
+- Kyle applies bootstrap (empty secret containers), puts both secret values, commits the public PEM, then merge runs apply and smoke. No workflow skip. Dev `signer_reserved_concurrency` is 10. Prod stays null while its quota is 10. Runtime unique ids are in the tfvars. Agents still do not `terraform apply`.
+- `github-deploy` IAM is scoped to `gateway-image-writer` and `<image-bucket>-signer`. PassRole is the signer role only, with `iam:PassedToService = lambda.amazonaws.com`. AWS-managed policy attach is denied. CKV_AWS_109/110/111 no longer fire. ADR 011 records the FR-012 TLSv1 deviation.

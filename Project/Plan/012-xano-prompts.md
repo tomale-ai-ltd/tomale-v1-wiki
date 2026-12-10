@@ -116,14 +116,14 @@ Wrap every filter call inside a condition in its own brackets.
 
 ## R7: reading progress
 ```
-New POST /instant_stories/{id}/reading. Authentication required (users). Inputs: int last_page (required, min 0), int seconds (required, min 0).
+New POST /instant_stories/{id}/reading. Authentication required (users). Inputs: int page (required, min 0: the page the reader is on), int seconds (required, min 0: reading time since the last report). No input is named after a column this endpoint writes. Request history off (history = 0): it records children's activity. Wrap every filter call inside a condition in its own brackets.
 1. $auth.extras.active_profile.id must be present, else fail closed as other story endpoints do.
-2. Load the story with the same visibility rule as GET /instant_stories/{id} (a child: their own, passed or parent-approved; a parent: any on the account; safeguarding stories never). Not visible → notfound payload {code "STORY_NOT_FOUND"}. status !== "Done" → inputerror payload {code "STORY_NOT_READY", message "This story isn't ready yet."}.
-3. Clamp: last_page to 0..total_pages; seconds to 0..600 (one report never adds more than 10 minutes).
-4. Find the reading_progress row for (active profile, story). None → db.add with users_id $auth.id, user_profiles_id the active profile, instant_stories_id, last_page 0, seconds_read 0, times_finished 0.
-5. finished = last_page === total_pages && row.last_page < total_pages. db.edit: last_page, seconds_read = row.seconds_read + seconds, last_read_at = now; if finished: times_finished + 1, and read_at = now when read_at is null.
+2. Load the story with the same visibility rule as GET /instant_stories/{id} (a child: their own, passed or parent-approved; a parent: any on the account; never deleted; never a safeguarding story). Not visible → notfound payload {code "STORY_NOT_FOUND", message "Story not found."}. status !== "Done" → inputerror payload {code "STORY_NOT_READY", message "This story isn't ready yet."}.
+3. Clamp: page to 0..total_pages; seconds to 0..600 (one report never adds more than 10 minutes).
+4. Find the reading_progress row for (users_id $auth.id, user_profiles_id the active profile, instant_stories_id). None → db.add with those three, last_page 0, seconds_read 0, times_finished 0, read_at null, last_read_at null.
+5. finished = page === total_pages && row.last_page < total_pages. db.edit: last_page = page, seconds_read = row.seconds_read + seconds, last_read_at = now; if finished: times_finished = row.times_finished + 1, and read_at = now when read_at is null.
 6. Return {reading: {last_page, read: read_at != null, last_read_at}}.
-No log events, no alerts. Request history off (it records children's activity).
+No log events, no alerts.
 ```
 
 ## R8: delete rules
@@ -203,10 +203,10 @@ Postman: 9F gains a check that a new phonics story's pages have `phonics_words` 
 ```
 Two changes. Change nothing else. Mirror PATCH /characters/{characters_id}/flags.
 1. Schema done in R1 (item 9): is_favourite on "instant stories".
-2. New PATCH /instant_stories/{instant_stories_id}/flags. Authentication required (users). Input: bool? is_favourite? (nullable, checked with !== null, as the characters endpoint).
-   - is_favourite === null → inputerror payload {code "NOTHING_TO_UPDATE", message "At least one flag must be provided."}.
+2. New PATCH /instant_stories/{instant_stories_id}/flags. Authentication required (users). Input: bool? favourite? (nullable, checked with !== null; named favourite, not is_favourite, so no input shares a name with a column it writes). Wrap every filter call inside a condition in its own brackets.
+   - favourite === null → inputerror payload {code "NOTHING_TO_UPDATE", message "At least one flag must be provided."}.
    - Load the story with the same visibility rule as GET /instant_stories/{id} (a child only their own passed or approved stories; a parent any on the account; never a safeguarding story; never deleted). Not visible → notfound payload {code "STORY_NOT_FOUND", message "Story not found."}. status !== "Done" → inputerror payload {code "STORY_NOT_READY", message "This story isn't ready yet."}.
-   - Any profile may change it (no parent check, as for characters). db.edit only is_favourite and last_modified_at (no enforce_hidden_fields line).
+   - Any profile may change it (no parent check, as for characters). db.edit only is_favourite = favourite and last_modified_at (no enforce_hidden_fields line).
    - Return {id, is_favourite}.
 3. Output: done in R5 (detail) and R6 (list).
 ```
@@ -241,7 +241,7 @@ Postman: 2A-4 returns 3 ideas, five runs in a row.
 Gate with env `runReaderTests`. Uses the confirmed `test_mode` account with a Done story (fixture `readerStoryId`; let `test/reset_fixtures` clear its `reading_progress` rows) and a child profile.
 
 - **10A Detail:** 10A-1 parent `GET /instant_stories/{id}` → 12 pages in order, each with `audio` (a URL once narrated), and none of `data_models_id`, `story_pdf`, `users_id`; 10A-2 the same as the child → no `blocked_reason`, `approved_by_profile_id`, `approved_at`, `approval_rejected_at`; 10A-3 another account's story → 404 `STORY_NOT_FOUND`.
-- **10B Reading:** 10B-1 `…/reading {last_page 3, seconds 40}` → `read` false, `last_page` 3; 10B-2 `{last_page 12, seconds 90}` → `read` true; 10B-3 `{last_page 99, seconds 99999}` → `last_page` 12, seconds clamped (check `seconds_read` grew by at most 600 in the database); 10B-4 the child's progress on the same story is separate (child `GET` shows `reading` null until it reports); 10B-5 a Draft or In Queue story → `STORY_NOT_READY`; 10B-6 a list call shows `reading` on that story.
+- **10B Reading:** 10B-1 `…/reading {page 3, seconds 40}` → `read` false, `last_page` 3; 10B-2 `{page 12, seconds 90}` → `read` true; 10B-3 `{page 99, seconds 99999}` → `last_page` 12, seconds clamped (check `seconds_read` grew by at most 600 in the database); 10B-4 the child's progress on the same story is separate (child `GET` shows `reading` null until it reports); 10B-5 a Draft or In Queue story → `STORY_NOT_READY`; 10B-6 a list call shows `reading` on that story.
 - **10C Delete:** 10C-1 child deletes a Done story → `PARENT_PROFILE_REQUIRED`; 10C-2 child deletes own Draft → 200; 10C-3 parent deletes a Done story → 200 and it leaves the list; 10C-4 missing id → 404 `STORY_NOT_FOUND`.
 - **10D Narration (by hand, with `runMakeTests`):** make a story, then within a few minutes every page has `audio`, `token_usage` has 12 `story_audio` rows with `characters` and a cost, and the story still reached Done on its pictures alone; with `image_workers_enabled` off, no page-audio job uses up an attempt.
 - **Existing folders:** folder 9 and 7 read `GET /instant_stories/{id}`; re-run them after R5 (the explicit output list could drop a field a test asserts).
