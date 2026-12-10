@@ -96,12 +96,12 @@
   "milestone": "Bookshelf and e-reader (012)",
   "est_min": 3,
   "est_max": 5,
-  "status": "not started",
-  "progress": 0,
-  "actual_days": 1.0,
+  "status": "in progress",
+  "progress": 0.25,
+  "actual_days": 2.0,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Bookshelf, reader, read-to-me; 012 handover written 08/12, scope questions (read-to-me, M5h, device-only progress) open"
+  "note": "012 scope settled 08–09/12 and micro-PRD approved 09/12 (server progress, sounds, favourites, account country; Home dashboard out); backend R0–R13 published 09–10/12; app spec next (RS-2026-12-09-01/-02 queued); roadmap estimate 5–6 days proposed (PU-2026-12-10-06)"
  },
  {
   "order": 9,
@@ -201,11 +201,11 @@
   "est_min": 9,
   "est_max": 9,
   "status": "in progress",
-  "progress": 0.46,
-  "actual_days": 3.2,
+  "progress": 0.53,
+  "actual_days": 4.2,
   "finished": null,
   "estimate_assumed": false,
-  "note": "G0 26/11; G1 conditional pass 02/12 (gemini-flash-eu-styled, IP-07 done); early slice (speckit 003: Terraform, gateway, HMAC, /v1/tts) live in dev and prod 04/12; next IP-09 image side and Xano Session A"
+  "note": "G1 conditional pass 02/12 (gemini-flash-eu-styled); early slice live in dev and prod 04/12; gateway 004 (AWS storage and signer) implemented 10/12, PR #22 merged, dev smoke waits on secrets, PEM and runtime id; next IP-09 image side and Xano Session A"
  },
  {
   "order": 17,

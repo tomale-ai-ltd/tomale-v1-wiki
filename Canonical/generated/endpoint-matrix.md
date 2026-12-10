@@ -8,9 +8,9 @@ owner: generated
 
 # Endpoint matrix (generated)
 
-Generated from the Xano mirror `tomale-xano` at commit 6c0ed0f 2026-12-04 15:12 by `Project/Automation/generate-endpoint-matrix.py`. Do not edit: it is rewritten on every pipeline run. It is only as fresh as the last mirror pull. Scope is inferred from the code (`auth`, `$auth.id`, `active_profile`, `PARENT_PROFILE_REQUIRED`) and is not a substitute for reading the endpoint. Rules: [[security-model]] §1–2.
+Generated from the Xano mirror `tomale-xano` at commit 31ae476 2026-12-10 16:08 by `Project/Automation/generate-endpoint-matrix.py`. Do not edit: it is rewritten on every pipeline run. It is only as fresh as the last mirror pull. Scope is inferred from the code (`auth`, `$auth.id`, `active_profile`, `PARENT_PROFILE_REQUIRED`) and is not a substitute for reading the endpoint. Rules: [[security-model]] §1–2.
 
-**71 `app` endpoints** reachable, 1 disabled, 3 `webhooks`.
+**73 `app` endpoints** reachable, 1 disabled, 3 `webhooks`.
 
 | Group | Method | Path | Auth | Scope | Notes |
 |---|---|---|---|---|---|
@@ -41,7 +41,7 @@ Generated from the Xano mirror `tomale-xano` at commit 6c0ed0f 2026-12-04 15:12 
 | `app` | GET | `/fact/random` | users | Reference (any signed-in user), profile-gated |  |
 | `app` | GET | `/instant_stories` | users | Owner + active profile | history 100 |
 | `app` | POST | `/instant_stories` | users | Owner + active profile |  |
-| `app` | DELETE | `/instant_stories/{id}` | users | Owner | 1× hidden fields off |
+| `app` | DELETE | `/instant_stories/{id}` | users | Owner + active profile, parent only | 1× hidden fields off |
 | `app` | GET | `/instant_stories/{id}` | users | Owner + active profile |  |
 | `app` | PATCH | `/instant_stories/{id}` | users | Owner + active profile |  |
 | `app` | GET | `/instant_stories/{id}/conversation` | users | Owner + active profile | history 0 |
@@ -51,10 +51,12 @@ Generated from the Xano mirror `tomale-xano` at commit 6c0ed0f 2026-12-04 15:12 
 | `app` | POST | `/instant_stories/{id}/model` | users | Owner |  |
 | `app` | POST | `/instant_stories/{id}/page_image` | users | Owner | 1× hidden fields off |
 | `app` | POST | `/instant_stories/{id}/page_text` | users | Owner + active profile |  |
+| `app` | POST | `/instant_stories/{id}/reading` | users | Owner + active profile | history 0 |
 | `app` | POST | `/instant_stories/{id}/surprise` | users | Owner + active profile | history 0 |
 | `app` | POST | `/instant_stories/{instant_stories_id}/approve` | users | Owner + active profile, parent only |  |
 | `app` | POST | `/instant_stories/{instant_stories_id}/assign` | users | Owner + active profile, parent only |  |
 | `app` | POST | `/instant_stories/{instant_stories_id}/characters` | users | Owner + active profile |  |
+| `app` | PATCH | `/instant_stories/{instant_stories_id}/flags` | users | Owner + active profile |  |
 | `app` | POST | `/instant_stories/{instant_stories_id}/reject` | users | Owner + active profile, parent only |  |
 | `app` | GET | `/phonics/phonics_schemes` | users | Reference (any signed-in user) |  |
 | `app` | GET | `/phonics/phonics_schemes/{phonics_schemes_id}/stages` | users | Reference (any signed-in user) |  |

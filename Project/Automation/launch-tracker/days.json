@@ -142,5 +142,17 @@
   "delivered": 0.0,
   "milestones": "M5",
   "headline": "The runway for the bookshelf and e-reader is laid: 012 has its handover and its three opening questions"
+ },
+ {
+  "date": "2026-12-09",
+  "delivered": 0.6,
+  "milestones": "M5, MI",
+  "headline": "Tomale can read stories aloud: page narration works end to end in Xano, and the 012 plan is approved"
+ },
+ {
+  "date": "2026-12-10",
+  "delivered": 1.1,
+  "milestones": "M5, MI",
+  "headline": "The bookshelf's backend is finished, and the private picture store on AWS is built and waiting for its keys"
  }
 ]

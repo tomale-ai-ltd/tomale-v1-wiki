@@ -228,5 +228,25 @@
   "date": "2026-12-08",
   "milestone": "M5",
   "what": "Handover for 012 written: reading list, known inputs (Read button on 1106, /v1/tts for read-to-me, short-lived image URLs, Slice 300 items) and three scope questions for Kyle"
+ },
+ {
+  "date": "2026-12-09",
+  "milestone": "M5",
+  "what": "012 scope finished and micro-PRD approved; backend R0–R4 published (TTS spike, reading_progress schema, gateway/tts, page-audio jobs): story 748 narrated on all 12 pages"
+ },
+ {
+  "date": "2026-12-09",
+  "milestone": "MI",
+  "what": "Gateway feature 004 (AWS image storage and URL signer) specified, planned and tasked (39 tasks)"
+ },
+ {
+  "date": "2026-12-10",
+  "milestone": "M5",
+  "what": "012 backend R5–R13 published: story detail with an explicit output list, reading progress, favourites, phonics tagging, account country; Xano prompts complete"
+ },
+ {
+  "date": "2026-12-10",
+  "milestone": "MI",
+  "what": "Gateway 004 implemented (signer, AWS Terraform, CI; 227 tests green, PR #22 merged); all user files to private storage decided; prototype TTS key removed"
  }
 ]
