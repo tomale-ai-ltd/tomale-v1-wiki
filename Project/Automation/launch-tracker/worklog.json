@@ -248,5 +248,10 @@
   "date": "2026-12-10",
   "milestone": "MI",
   "what": "Gateway 004 implemented (signer, AWS Terraform, CI; 227 tests green, PR #22 merged); all user files to private storage decided; prototype TTS key removed"
+ },
+ {
+  "date": "2026-12-11",
+  "milestone": "MI",
+  "what": "Gateway 004 deploy fix: github-deploy gets ReadOnlyAccess with object-read and signing-key denies (PR #24, ADR 011); bootstrap re-apply by Kyle next"
  }
 ]

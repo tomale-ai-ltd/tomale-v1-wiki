@@ -154,5 +154,11 @@
   "delivered": 1.1,
   "milestones": "M5, MI",
   "headline": "The bookshelf's backend is finished, and the private picture store on AWS is built and waiting for its keys"
+ },
+ {
+  "date": "2026-12-11",
+  "delivered": 0.0,
+  "milestones": "MI",
+  "headline": "The AWS deploy role is fixed: it can now read what it needs and still can't touch pictures or the signing key"
  }
 ]

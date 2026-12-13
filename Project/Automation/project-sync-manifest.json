@@ -1,6 +1,6 @@
 {
   "note": "Project knowledge sync manifest: vault-relative path (project doc path) -> first 16 hex of sha256 at last upload. Maintained by the daily pipeline.",
-  "updated": "2026-12-10",
+  "updated": "2026-12-12",
   "files": {
     "Canonical/CURRENT.md": "94adc2e0dba19aac",
     "Canonical/agent-context-sync.md": "8437ed5e93fdd58c",
@@ -275,6 +275,8 @@
     "Project/Decisions/write-stories-in-the-english-of-the-account-country.md": "183a859bd1152370",
     "Project/Decisions/narrate-pages-in-the-background-without-holding-up-stories.md": "be5ce94eeb446137",
     "Project/Decisions/use-the-single-page-reader-layout-on-every-screen.md": "7dae0fd1bdfb0d3c",
-    "Project/Decisions/let-only-parents-delete-finished-stories.md": "bb8740ee6f65dd92"
+    "Project/Decisions/let-only-parents-delete-finished-stories.md": "bb8740ee6f65dd92",
+    "Canonical/pending-updates/PU-2026-12-11-01.md": "619351ea2ef0c076",
+    "Project/Decisions/launch-with-a-creator-trial-only-and-pay-influencers-on-store-proceeds.md": "7882fd739837e476"
   }
 }
