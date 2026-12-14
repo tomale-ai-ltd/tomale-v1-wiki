@@ -55,3 +55,17 @@ Britfone + alignment to the grapheme table on story 749's 144 distinct words: 76
 - Sound hidden in a word with held/aspirated IPA (tʰ, pʰ, sː, tʃ, ˈæ, ŋː): some worked, some didn't.
 - Kyle: "abysmally bad" for lone sounds; decision: go with recorded clips. Who records is open (Kyle, voice artist, licensed set). Recommended: one voice for all ~50 sounds, not a mix.
 - Note in micro-PRD risks: sounds (recorded voice) then word (TTS voice) differ; check in the phone pass; instant custom voice is the fallback.
+
+## One voice for everything (Kyle 14/12)
+- Kyle noticed a recorded sound voice won't match Google's story voice. Options: accept two voices; clone the recording voice and use it for words and stories; pick a similar human voice. Kyle chose cloning ("better quality improvement").
+- Research 14/12: Chirp 3 Instant Custom Voice no longer accepts new access; Google points to voice replication in Gemini 3.8 TTS (Gemini API `/v1beta/voices`; 10–30 s reference plus consent statement from the same adult; stored voices last 1 year, 200 per project; docs cover only the Gemini API, WAV output).
+- Open checks before committing (R14a2): quality; where story text is processed (not our EU Cloud TTS endpoint); API key vs no-keys decision; preview/GA; cost; speaker contract. Recording waits for this test.
+- If it passes, it changes the narration voice decision ([[read-stories-aloud-with-google-tts-through-the-gateway]]): a new decision note and a gateway brief then.
+- Candidate voice (Kyle 14/12): probably Kyle's sister-in-law from Kent (classic South Eastern English accent), which matches the Southern British word list. Test (R14a2) first; written agreement before any commercial use.
+
+## Final V1 scope (Kyle 14/12, supersedes the sounding-out plan above for 012)
+- Kyle: "take a step back for V1": tapping a highlighted word (stage sound word or tricky word) plays just that word. Most of the benefit for a fraction of the effort. Sounding out moves to V2 (findings kept in [[012-xano-prompts]] "Later").
+- Word audio per story in the story voice; the app plays taps at about 0.85× with pitch kept (option 1; per-request gateway rate only if it sounds stretched).
+- Tagging stays AI-assisted (the 13/12 candidate rewrite; Kyle: "pretty reliable after the tweaks"), with positions, tricky words (this stage only) and split digraphs added in R14b. No dictionary word list, no sound table, no recordings or voice cloning in 012.
+- Estimate 7–8 days (PU-2026-12-10-06). Timing unchanged: after 004; R14 Xano work after Session A.
+- Candidate voice (sister-in-law, Kent) and the clone research stay as V2 notes only.
