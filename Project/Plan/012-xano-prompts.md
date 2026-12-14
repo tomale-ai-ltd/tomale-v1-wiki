@@ -232,7 +232,9 @@ Postman: signup with `country: "US"` → `GET /auth/me` shows the US locale id; 
 
 Replaces R11's AI tagging (R11a's data model row and R11b's model call). Scoped with Kyle 13–14/12, after testing story 749. Tapping a highlighted word sounds it out (each sound plays in turn, then the whole word); tapping a tricky word says the whole word. The sounds come from a British pronunciation dictionary, matched in code to Tomale Phonics' grapheme rows. No AI decides what a word sounds like. A word with no clean, approved match just says itself and is never sounded out, so the worst case is a word that isn't sounded out, never a wrong sound.
 
-Decisions: graphemes stay the cornerstone. Each grapheme row points at an accent-free sound key: Wells lexical sets for vowels (TRAP, BATH, LOT…), plain names for consonants and taught units (ch, th-thin, th-this, kw, ks, shun). Launch with Southern British only; the per-accent table is not built until a second accent ships. Sound clips are made once with the gateway voice and stored with an approved tick. Word audio is made per story (about $0.005 a story; not cached across stories). The highlight is inline only: each letter group lights up in turn, with no pop-up card. Tricky words come from this stage and all earlier ones (default, Kyle to confirm). The word list is built outside Xano by Claude from Britfone (MIT) and the CMU dictionary (BSD) and reviewed by Kyle: flagged words once, then pending words every week or two.
+Decisions: graphemes stay the cornerstone. Each grapheme row points at an accent-free sound key: Wells lexical sets for vowels (TRAP, BATH, LOT…), plain names for consonants and taught units (ch, th-thin, th-this, kw, ks, shun). Launch with Southern British only; the per-accent table is not built until a second accent ships. Sound clips are made once with the gateway voice and stored with an approved tick. Word audio is made per story (about $0.005 a story; not cached across stories). The highlight is inline only: each letter group lights up in turn, with no pop-up card. Tricky words are this stage's only (Kyle 14/12). Plan approved by Kyle 14/12. The word list is built outside Xano by Claude from Britfone (MIT) and the CMU dictionary (BSD) and reviewed by Kyle: flagged words once, then pending words every week or two.
+
+Timing (Kyle 14/12): none of R14 starts until the 004 image gateway work has shipped. R14b also waits for 005 to merge (005 edits `contracts/gateway.openapi.yaml` and bumps it to 0.3.0; R14b is then 0.3.1). R14f–R14h come after Session A, which rewrites `image_worker_tick` and the executors (the same don't-interleave rule as R3 and R4).
 
 Build order: R14a (gate) → R14b and R14c → word list import (R14d) → R14e → R14f → R14g → R14h → R14i. Nothing in R14 changes the generation pipeline's success path: a failed tag or a missing clip never blocks a story.
 
@@ -266,7 +268,7 @@ Then Kyle listens to each clip in the table and ticks audio_approved. A clip tha
 ### R14f: tagging in code (replaces R11b's model call)
 ```
 Rewrite the custom function phonics/tag_story_words. Same input, same guards, same "never throw, never change the story" rule, same {tagged, pages, words} return. Remove the data model lookup, the model call, the retry and the phonics_tag token_usage rows. history = 0.
-1. Load the story's pages (id, text) and, with function.run, the stage's graphemes (phonics/phonics_graphemes_by_stage → their ids) and the exceptions up to the stage (phonics/phonics_exceptions_up_to_stage → the words).
+1. Load the story's pages (id, text) and, with function.run, the stage's graphemes (phonics/phonics_graphemes_by_stage → their ids) and the stage's own exceptions (phonics/phonics_exceptions_by_stage → the words; this stage only, Kyle 14/12).
 2. In one api.lambda, split each page into words with their character positions (letters and apostrophes, straight or curly; strip apostrophes at either end), lower-case each word for lookups.
 3. Load phonics_word rows for all the page words in one query (status clean or approved).
 4. In one api.lambda, build each page's phonics_words, in text order:
@@ -283,7 +285,7 @@ Set the `phonics-tag` data model row to status "inactive" afterwards (kept for h
 ### R14g: word audio
 ```
 New executor for job_type "word-audio", modelled exactly on the page-audio executor (R4): payload {instant_stories_id, word}. Call gateway/tts with the word as text and the GB voice; save to instant_story_word_audio (create the row if needed) with storage.create_audio; token_usage type "word_audio", entity "instant_story", entity_id the story. Same retry, failure and kill-switch handling as page-audio. A failed word never affects the story.
-image_worker_tick: claim "word-audio" jobs like "page-audio" ones, after them.
+image_worker_tick: claim "word-audio" jobs like "page-audio" ones, after them, at most 15 per run (about 30 per phonics story; the gateway allows 5 requests a second with a burst of 20, shared with page audio).
 ```
 
 ### R14h: story detail
@@ -300,7 +302,7 @@ The app sounds out a word only when every segment's sound is in `sounds`; otherw
 `admin/backfill_phonics_words` (R11c) keeps working: it now re-tags with R14f and queues word audio. Run it once after R14d, dry run first, then without a limit on dev. Pending words: every week or two Claude exports `phonics_word` rows with status pending, matches them against the dictionaries, and sends back an import file plus a short review list. Kyle reviews it in about 15 minutes.
 
 ### R14 checks (added to the 012 test run, step 2)
-- Story 749 re-tagged: "watching" has segments wa · tch · i · ng with targets on tch and ng only where they are stage graphemes; "They" and "the" are tricky (exceptions up to stage 3.2); "said" is tricky; "Stelvio" is not tagged and is pending in phonics_word.
+- Story 749 re-tagged: "watching" has segments wa · tch · i · ng with target true on ng only (tch is an alternative spelling, not a 3.2 grapheme); "They" is tricky (a 3.2 exception); "the" is a sound word (th-this, a 3.2 grapheme); "said" is not tagged (word only in the list, not a 3.2 exception); "Stelvio" is not tagged and is pending in phonics_word.
 - `GET /instant_stories/749`: `sounds` lists only approved keys; `word_audio` fills within a few worker runs; 748 (no phonics) has both {}.
 - Story 750 (no phonics focus): no word-audio jobs, phonics_words null.
 - No phonics_tag rows in token_usage after R14f; word_audio rows have characters and a cost.

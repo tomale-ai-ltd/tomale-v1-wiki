@@ -26,8 +26,13 @@ topic: 012 phonics: tagging test results, tap to sound out, word list, accents
 9. Accent detection from a parent reading keywords: not reliable; if accents come, a listen-and-pick (bath, bus, car) instead.
 10. Kyle approved drafting all of this into 012 (14/12).
 
-## Defaults not yet confirmed by Kyle
-- Tricky words from this stage and all earlier ones (so "the" is tricky, not a "th" word).
+## Approval and timing (Kyle 14/12)
+- Plan approved as drafted; all of it stays in 012 (not a separate slice).
+- Tricky words: this stage's only ("or else phase 6 books will be nearly fully interactive").
+- `/speckit.specify` and the remaining GCP and Xano work for 012 wait until the 004 image gateway work has shipped. R14b after 005 merges (same contract file); R14 Xano work after Session A (same worker); word-audio claims capped at 15 per worker run.
+- Word audio added to the private-files plan (PU-2026-12-10-01); M5 estimate 9–11 days (PU-2026-12-10-06); priority order updated (PU-2026-12-13-01).
+
+## Still to review (Kyle)
 - About 48 alternative-spelling grapheme rows (no stage links) to be reviewed in a spreadsheet.
 - Data fixes: row 74 "wr" ipa n → r; duplicate "ey" (68, 77); row 85 "qua" examples and ipa; no short "oo" (book) row.
 
