@@ -253,5 +253,30 @@
   "date": "2026-12-11",
   "milestone": "MI",
   "what": "Gateway 004 deploy fix: github-deploy gets ReadOnlyAccess with object-read and signing-key denies (PR #24, ADR 011); bootstrap re-apply by Kyle next"
+ },
+ {
+  "date": "2026-12-12",
+  "milestone": "MI",
+  "what": "Gateway 004 dev apply unblocked: deploy-role rebase, one-pass write-permission audit and the Access Analyzer ARN fix (PRs #24–#26)"
+ },
+ {
+  "date": "2026-12-13",
+  "milestone": "MI",
+  "what": "Gateway 004 live in dev and prod: signed-image smoke green and prod promoted (PR #27); 005 batches, worker and moderation specified and planned"
+ },
+ {
+  "date": "2026-12-13",
+  "milestone": "M5",
+  "what": "012 phonics tagging rewritten so code finds candidate words and the model rules out false matches: all target words found on story 749"
+ },
+ {
+  "date": "2026-12-14",
+  "milestone": "MI",
+  "what": "Gateway 005 tasked and implemented (batches, worker, three-layer moderation, 296 tests), deploy IAM tightened, CI start check and permissions matrix (PRs #28–#30, not merged)"
+ },
+ {
+  "date": "2026-12-14",
+  "milestone": "M5",
+  "what": "012 phonics settled for V1: tap a highlighted word to hear it, sounding out moved to V2 after the pure-sound TTS test failed; regression run passed"
  }
 ]

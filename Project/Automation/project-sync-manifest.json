@@ -1,6 +1,6 @@
 {
   "note": "Project knowledge sync manifest: vault-relative path (project doc path) -> first 16 hex of sha256 at last upload. Maintained by the daily pipeline.",
-  "updated": "2026-12-12",
+  "updated": "2026-12-14",
   "files": {
     "Canonical/CURRENT.md": "94adc2e0dba19aac",
     "Canonical/agent-context-sync.md": "8437ed5e93fdd58c",
@@ -244,7 +244,7 @@
     "Project/Decisions/wait-for-server-on-profile-changes.md": "6ed690fb060a0789",
     "Repos/tomale-rn-test/memory/constitution.md": "70f7b57c1318a863",
     "Repos/tomale-rn-test/memory/data-model.md": "d9c412ba499602b9",
-    "Canonical/generated/endpoint-matrix.md": "804f5f53dd5837cf",
+    "Canonical/generated/endpoint-matrix.md": "54752e1a7fb00bd9",
     "Project/Decisions/expose-plan-level-on-auth-me-for-locked-tiles.md": "6bfec1e47887d7cd",
     "Project/Decisions/move-all-text-model-records-to-gpt-6-luna-together.md": "b69273ad4695f88b",
     "Project/Decisions/own-each-fact-once-and-close-each-slice-with-one-batch.md": "deaf28bbe29c7c79",
@@ -256,7 +256,7 @@
     "Canonical/repo-sync/RS-2026-12-08-01.md": "d525da0f4d519876",
     "Canonical/repo-sync/RS-2026-12-09-01.md": "41d72926f84bbfb4",
     "Canonical/repo-sync/RS-2026-12-09-02.md": "fbaf52342d1f0154",
-    "Canonical/pending-updates/PU-2026-12-10-06.md": "b0c7e79a621f9331",
+    "Canonical/pending-updates/PU-2026-12-10-06.md": "80be1be6de99f8d5",
     "Canonical/pending-updates/PU-2026-12-10-02.md": "5b966fbf6bf5d252",
     "Canonical/pending-updates/PU-2026-12-10-03.md": "e784d35d77f0685f",
     "Canonical/pending-updates/PU-2026-12-10-07.md": "8bf3b606b143e3a0",
@@ -266,7 +266,7 @@
     "Canonical/pending-updates/PU-2026-12-10-10.md": "562be1d3af11682a",
     "Canonical/pending-updates/PU-2026-12-10-04.md": "c279146bba5cf1db",
     "Canonical/pending-updates/PU-2026-12-10-05.md": "702b4a223f06e783",
-    "Canonical/pending-updates/PU-2026-12-10-01.md": "b41dc48c3765b482",
+    "Canonical/pending-updates/PU-2026-12-10-01.md": "4daa1366ade471f9",
     "Canonical/pending-updates/PU-2026-12-10-11.md": "d844609ec1016c9e",
     "Project/Decisions/store-reading-progress-on-the-server-per-profile.md": "10b4b538f9dd48fb",
     "Project/Decisions/add-search-filters-and-household-favourites-to-the-bookshelf.md": "3684dc446f3d55e6",
@@ -277,6 +277,11 @@
     "Project/Decisions/use-the-single-page-reader-layout-on-every-screen.md": "7dae0fd1bdfb0d3c",
     "Project/Decisions/let-only-parents-delete-finished-stories.md": "bb8740ee6f65dd92",
     "Canonical/pending-updates/PU-2026-12-11-01.md": "619351ea2ef0c076",
-    "Project/Decisions/launch-with-a-creator-trial-only-and-pay-influencers-on-store-proceeds.md": "7882fd739837e476"
+    "Project/Decisions/launch-with-a-creator-trial-only-and-pay-influencers-on-store-proceeds.md": "7882fd739837e476",
+    "Canonical/pending-updates/PU-2026-12-14-03.md": "92dbf6c2895bb2cf",
+    "Canonical/pending-updates/PU-2026-12-14-02.md": "3d41c0222fe5f479",
+    "Canonical/pending-updates/PU-2026-12-13-02.md": "36a551c32315d08a",
+    "Canonical/pending-updates/PU-2026-12-13-01.md": "fb3c20780a2b2a14",
+    "Canonical/pending-updates/PU-2026-12-14-01.md": "5642831e0295ddd6"
   }
 }

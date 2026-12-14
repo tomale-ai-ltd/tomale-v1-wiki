@@ -160,5 +160,23 @@
   "delivered": 0.0,
   "milestones": "MI",
   "headline": "The AWS deploy role is fixed: it can now read what it needs and still can't touch pictures or the signing key"
+ },
+ {
+  "date": "2026-12-12",
+  "delivered": 0.1,
+  "milestones": "MI",
+  "headline": "The AWS deploy path is cleared: missing permissions found in one audit and the archive step fixed"
+ },
+ {
+  "date": "2026-12-13",
+  "delivered": 0.6,
+  "milestones": "MI, M5",
+  "headline": "The private picture store is live: signed images now serve in dev and prod"
+ },
+ {
+  "date": "2026-12-14",
+  "delivered": 0.6,
+  "milestones": "MI, M5",
+  "headline": "The image worker is built end to end with three layers of safety checks, and phonics taps are settled for V1"
  }
 ]
