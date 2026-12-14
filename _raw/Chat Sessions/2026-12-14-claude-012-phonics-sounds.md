@@ -42,3 +42,16 @@ Britfone + alignment to the grapheme table on story 749's 144 distinct words: 76
 ## Where it's written
 - [[012-bookshelf-reader-micro-prd]]: Show the sounds, Tap to sound out, Sounding out (scope), data, out of scope, risks, estimate 9–11 days.
 - [[012-xano-prompts]] R14a–R14i and checks; R11 marked as replaced in part.
+
+## 012 backend test run status (Kyle 13–14/12)
+- Step 1 (generation and narration, story 750): pass. Step 2 (tagging): AI tagging rewritten and passed on 749; superseded by R14. Step 3 (detail): parent pass; child check not done (Postman ran as parent).
+- Step 10 (regression: reset, folders 1, 3A-NEG, 3–7, 9): pass (Kyle 14/12).
+- Not yet run: steps 4–9 (list as child, reading progress, favourites, delete, country, backfills) and Postman folder 10 (not built). To do when 012 resumes after 004.
+
+## Pure-sound test (R14a), 14/12
+- Script against the EU TTS endpoint, `en-GB-Chirp3-HD-Autonoe`, 6 sounds (t, p, s, æ, tʃ, ŋ). Lone sounds via `<phoneme>` at rate 1.0 and 0.8, and plain text: all read as letter names ("tee").
+- `<phoneme>` does work on words: "dog" with ph="kæt" said "cat".
+- Gemini TTS (gemini-2.5-pro-tts, voice Kore) read the text field literally ("a as in ant").
+- Sound hidden in a word with held/aspirated IPA (tʰ, pʰ, sː, tʃ, ˈæ, ŋː): some worked, some didn't.
+- Kyle: "abysmally bad" for lone sounds; decision: go with recorded clips. Who records is open (Kyle, voice artist, licensed set). Recommended: one voice for all ~50 sounds, not a mix.
+- Note in micro-PRD risks: sounds (recorded voice) then word (TTS voice) differ; check in the phone pass; instant custom voice is the fallback.
