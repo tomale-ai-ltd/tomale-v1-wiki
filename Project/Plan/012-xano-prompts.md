@@ -149,6 +149,8 @@ For Done, not deleted, not safeguarding stories, newest first: for each page wit
 
 ## R11: sound words for "Show the sounds" (phonics stories only)
 
+> **14/12: R11a's data model row and R11b's model call are replaced by R14 (tagging in code from a reviewed word list). R11c's trigger and backfill stay.**
+
 Scoped with Kyle 09/12: a separate tagging call after the text is written (the story-text record and its prompt stay exactly as they are); only stories made with a phonics focus; only the story's own stage's graphemes; the sound each grapheme makes is the one Tomale Phonics gives it (its `ipa` and `example_words`), with no separate accent rules; existing phonics stories get backfilled. Tricky words need no AI: the app matches the stage's `tricky_words` (already on `GET /instant_stories/{id}`) exactly. Checked against the live story-text record (id 20, `gpt-6-luna`, strict JSON schema) exported 09/12.
 
 ### R11a: schema and the data model record
@@ -226,6 +228,83 @@ D. ai pipeline/executor_page_audio: run locale/content_country for the story's u
 ```
 Postman: signup with `country: "US"` → `GET /auth/me` shows the US locale id; no country → the GB id; `"ZZ"` → the GB id. A new story's text uses British spelling on a GB account. The gateway only accepts en-GB voices until the international release, so add no other countries to `voices` yet.
 
+## R14: sounding out words, and tagging without AI (Kyle 13–14/12)
+
+Replaces R11's AI tagging (R11a's data model row and R11b's model call). Scoped with Kyle 13–14/12, after testing story 749. Tapping a highlighted word sounds it out (each sound plays in turn, then the whole word); tapping a tricky word says the whole word. The sounds come from a British pronunciation dictionary, matched in code to Tomale Phonics' grapheme rows. No AI decides what a word sounds like. A word with no clean, approved match just says itself and is never sounded out, so the worst case is a word that isn't sounded out, never a wrong sound.
+
+Decisions: graphemes stay the cornerstone. Each grapheme row points at an accent-free sound key: Wells lexical sets for vowels (TRAP, BATH, LOT…), plain names for consonants and taught units (ch, th-thin, th-this, kw, ks, shun). Launch with Southern British only; the per-accent table is not built until a second accent ships. Sound clips are made once with the gateway voice and stored with an approved tick. Word audio is made per story (about $0.005 a story; not cached across stories). The highlight is inline only: each letter group lights up in turn, with no pop-up card. Tricky words come from this stage and all earlier ones (default, Kyle to confirm). The word list is built outside Xano by Claude from Britfone (MIT) and the CMU dictionary (BSD) and reviewed by Kyle: flagged words once, then pending words every week or two.
+
+Build order: R14a (gate) → R14b and R14c → word list import (R14d) → R14e → R14f → R14g → R14h → R14i. Nothing in R14 changes the generation pipeline's success path: a failed tag or a missing clip never blocks a story.
+
+### R14a: pure-sound test (Kyle, in the Google Cloud console; gates the rest)
+In Cloud Console → Text-to-Speech, voice `en-GB-Chirp3-HD-Autonoe`, SSML input. For each of /t/, /p/, /s/, /æ/, /tʃ/, /ŋ/ try: (1) `<speak><phoneme alphabet="ipa" ph="t">t</phoneme></speak>`; (2) the same at speaking rate 0.8; (3) a plain hint where it suits ("sss", "mmm"). Listen for a clean sound with no added "uh" (/t/ not "tuh"). Record the best method per sound type in the raw note. If the stops (/t/, /p/, /k/, /b/, /d/, /g/) never come out clean, those sounds use short human recordings instead (Kyle's decision then); everything else in R14 stands.
+
+### R14b: gateway sound requests (Cursor, gateway repo)
+`POST /v1/tts` gains an optional `phoneme_ipa` string. When it's present, the gateway sends SSML `<speak><phoneme alphabet="ipa" ph="{phoneme_ipa}">{text}</phoneme></speak>` (synchronous request; no custom pronunciations alongside SSML). Validate `phoneme_ipa` against an allowlist of IPA characters (max 16 characters) and XML-escape `text`; never accept raw SSML from callers. Same HMAC, voice allowlist, rate limits and response headers (`X-Tomale-Characters` counts the SSML, which Google bills). Contract and tests in `contracts/gateway.openapi.yaml`. Deploy to dev only.
+
+### R14c: schema and grapheme data
+```
+Schema changes. Don't change any endpoint or function.
+1. New table phonics_sound: key (text, unique, e.g. "TRAP", "BATH", "ch", "th-thin"), kind (enum: vowel, consonant, unit), ipa (text, Southern British), label (text, e.g. "ch as in chip"), example_word (text), audio (audio, nullable), audio_approved (bool, default false), tts_method (text, nullable: how the clip was made, so it can be remade), created_at.
+2. Table phonics_grapheme: add phonics_sound_id (int, nullable, link to phonics_sound). Keep the ipa column for now (the story writer's prompt still reads it).
+3. New table phonics_word: word (text, unique, lower case), segments (json), status (enum: clean, approved, flagged, word_only, pending), source (text), note (text, nullable), created_at, updated_at. Index on status.
+4. New table instant_story_word_audio: instant_stories_id (int), word (text, lower case), audio (audio, nullable), created_at. Unique index on (instant_stories_id, word).
+5. image_jobs.job_type: add "word-audio". token_usage.type: add "word_audio" and "sound_audio".
+```
+Grapheme data, by hand once Kyle has reviewed the spreadsheet Claude sends: fix row 74 "wr" (ipa r, not n); delete the duplicate "ey" (row 77); fix row 85 "qua" (examples and ipa /kwɒ/: squash, quality); split row 34 "th" into th-thin (θ) and th-this (ð) and link both to the stages that had row 34; add the alternative spellings (about 48: y as in happy, e as in tunnel, ed /t/ /d/ /ɪd/, tt, nn, pp, tch, ore, ere, short oo…) with no stage links, so they help sounding out but are never a story's target. Then set phonics_sound_id on every row from Claude's mapping.
+
+### R14d: import the word list (Kyle, from Claude's files)
+Claude builds `phonics_sound.csv` (about 50 rows) and `phonics_word.csv` (about 5,000 common words) from the dictionaries and the updated grapheme table, plus `phonics_word-review.csv` (flagged words) and `phonics_word-spotcheck.csv` (50 random clean words). Kyle reviews the flagged rows (approve, change the breakdown, or word only) and the spot check, then imports both tables in Xano. `segments` format, one item per sound in spelling order: `{"g": <grapheme id>, "letters": "wa", "at": [0]}`. A split grapheme has two positions, e.g. cake → `{"g": 50, "letters": "a_e", "at": [1, 3]}` (a at 1, e at 3).
+
+### R14e: the sound clips
+```
+New custom function admin/make_sound_audio. Inputs: bool dry_run?, text key? (one sound only). history = 0.
+For each phonics_sound with audio null (or the given key): call function gateway/tts with text = example letters from its label and phoneme_ipa = ipa (or the plain hint when tts_method says so), the default narration voice for GB from the page-audio data model record. Save the MP3 to audio with storage.create_audio, set audio_approved false, record token_usage type "sound_audio" (characters, cost from the gateway headers). One at a time; stop on the first gateway error and return it. Return {made, failed}. dry_run only counts.
+```
+Then Kyle listens to each clip in the table and ticks audio_approved. A clip that isn't approved is never sent to the app.
+
+### R14f: tagging in code (replaces R11b's model call)
+```
+Rewrite the custom function phonics/tag_story_words. Same input, same guards, same "never throw, never change the story" rule, same {tagged, pages, words} return. Remove the data model lookup, the model call, the retry and the phonics_tag token_usage rows. history = 0.
+1. Load the story's pages (id, text) and, with function.run, the stage's graphemes (phonics/phonics_graphemes_by_stage → their ids) and the exceptions up to the stage (phonics/phonics_exceptions_up_to_stage → the words).
+2. In one api.lambda, split each page into words with their character positions (letters and apostrophes, straight or curly; strip apostrophes at either end), lower-case each word for lookups.
+3. Load phonics_word rows for all the page words in one query (status clean or approved).
+4. In one api.lambda, build each page's phonics_words, in text order:
+   - a word that matches an exception exactly (lower case) → {start, end, text, type: "tricky"}
+   - otherwise a word with a phonics_word row whose segments include at least one of the stage's grapheme ids → {start, end, text, type: "sound", segments: [{letters, sound, at: [page positions], target}]}, where sound is the grapheme's phonics_sound key and target is true for the stage's graphemes. Positions are page character offsets (word start + the segment's at).
+   - anything else is left out.
+   Wrap every filter call in brackets.
+5. Save phonics_words on every page ([] when none). Then add any page word not found in phonics_word (and not an exception) as a row with status "pending", source "story <id>" (ignore duplicates).
+6. Then, when the story is Done or In Queue, add one "word-audio" job per distinct tappable word (sound and tricky) that has no instant_story_word_audio row yet (R14g).
+Return {tagged: true, pages, words}.
+```
+Set the `phonics-tag` data model row to status "inactive" afterwards (kept for history).
+
+### R14g: word audio
+```
+New executor for job_type "word-audio", modelled exactly on the page-audio executor (R4): payload {instant_stories_id, word}. Call gateway/tts with the word as text and the GB voice; save to instant_story_word_audio (create the row if needed) with storage.create_audio; token_usage type "word_audio", entity "instant_story", entity_id the story. Same retry, failure and kill-switch handling as page-audio. A failed word never affects the story.
+image_worker_tick: claim "word-audio" jobs like "page-audio" ones, after them.
+```
+
+### R14h: story detail
+```
+GET /instant_stories/{id} (R5's output list). Change nothing else.
+1. pages[].phonics_words stays in the output (its new shape from R14f).
+2. Add sounds: an object of {sound key: audio url} for every sound key used in any page's phonics_words whose phonics_sound has audio and audio_approved true. Omit unapproved sounds.
+3. Add word_audio: an object of {lower-case word: audio url} from instant_story_word_audio for this story (rows with audio only).
+Both are {} on stories without a phonics focus.
+```
+The app sounds out a word only when every segment's sound is in `sounds`; otherwise it says the word from `word_audio`; with neither, the word is highlighted but not tappable.
+
+### R14i: backfill and pending words
+`admin/backfill_phonics_words` (R11c) keeps working: it now re-tags with R14f and queues word audio. Run it once after R14d, dry run first, then without a limit on dev. Pending words: every week or two Claude exports `phonics_word` rows with status pending, matches them against the dictionaries, and sends back an import file plus a short review list. Kyle reviews it in about 15 minutes.
+
+### R14 checks (added to the 012 test run, step 2)
+- Story 749 re-tagged: "watching" has segments wa · tch · i · ng with targets on tch and ng only where they are stage graphemes; "They" and "the" are tricky (exceptions up to stage 3.2); "said" is tricky; "Stelvio" is not tagged and is pending in phonics_word.
+- `GET /instant_stories/749`: `sounds` lists only approved keys; `word_audio` fills within a few worker runs; 748 (no phonics) has both {}.
+- Story 750 (no phonics focus): no word-audio jobs, phonics_words null.
+- No phonics_tag rows in token_usage after R14f; word_audio rows have characters and a cost.
+
 ## F1: three ideas from "Give me ideas" (011 fix found 09/12)
 
 Cause: the live `story-ideas` record (id 25) never asks for three. Its prompt doesn't mention a count and its output schema has no item limits, so `gpt-6-luna` returns two or three, and `POST /instant_stories/{id}/ideas` passes on whatever comes back. Fix the record's prompt (data, no code), and cap the list in the endpoint in case the model returns more. No `minItems`/`maxItems` in the schema: strict mode may reject them and turn every call into a 503.
@@ -236,7 +315,7 @@ Two changes. Change nothing else.
 ```
 Postman: 2A-4 returns 3 ideas, five runs in a row.
 
-## 012 backend test run (one pass, after R0–R13 and F1)
+## 012 backend test run (one pass, after R0–R14 and F1)
 
 Before: `git pull` the mirror; Postman environment on the confirmed `test_mode` parent account with a child profile; story 748 (Done, narrated) as the reader fixture. Record ids as you go.
 
