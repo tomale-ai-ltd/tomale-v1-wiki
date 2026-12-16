@@ -205,7 +205,7 @@
   "actual_days": 7.2,
   "finished": null,
   "estimate_assumed": false,
-  "note": "G1 conditional pass 02/12; early slice live 04/12; gateway 004 (AWS storage and signer) live in dev and prod 13/12 (PR #27); 005 batches, worker and moderation implemented 14/12 (PRs #28–#30 open, not applied); next Kyle's GCP bootstrap re-apply, dev deploy and red-team run, then Xano Session A"
+  "note": "G1 conditional pass 02/12; early slice live 04/12; gateway 004 live in dev and prod 13/12; 005 batches, worker and moderation running in dev 14/12, but the first golden-set smoke got 503 on all 13 tasks and made no images; fixes on PR #32 (not merged); next merge, smoke re-run and red-team run, then Xano Session A"
  },
  {
   "order": 17,

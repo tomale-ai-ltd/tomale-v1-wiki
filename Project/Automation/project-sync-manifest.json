@@ -1,6 +1,6 @@
 {
   "note": "Project knowledge sync manifest: vault-relative path (project doc path) -> first 16 hex of sha256 at last upload. Maintained by the daily pipeline.",
-  "updated": "2026-12-14",
+  "updated": "2026-12-16",
   "files": {
     "Canonical/CURRENT.md": "94adc2e0dba19aac",
     "Canonical/agent-context-sync.md": "8437ed5e93fdd58c",
@@ -280,7 +280,7 @@
     "Project/Decisions/launch-with-a-creator-trial-only-and-pay-influencers-on-store-proceeds.md": "7882fd739837e476",
     "Canonical/pending-updates/PU-2026-12-14-03.md": "92dbf6c2895bb2cf",
     "Canonical/pending-updates/PU-2026-12-14-02.md": "3d41c0222fe5f479",
-    "Canonical/pending-updates/PU-2026-12-13-02.md": "36a551c32315d08a",
+    "Canonical/pending-updates/PU-2026-12-13-02.md": "45978700fad405a4",
     "Canonical/pending-updates/PU-2026-12-13-01.md": "fb3c20780a2b2a14",
     "Canonical/pending-updates/PU-2026-12-14-01.md": "5642831e0295ddd6"
   }
