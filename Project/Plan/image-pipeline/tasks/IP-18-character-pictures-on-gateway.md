@@ -8,8 +8,8 @@ depends:
   - "[[IP-16-xano-session-b-cut-over]]"
 gate: "G3"
 effort_days: 1.5
-target: ""
-scoping: later
+target: 2027-01-20
+scoping: full-spec
 project: tomale-rn-v1
 ---
 
@@ -22,3 +22,5 @@ project: tomale-rn-v1
 **Notes:** Nice to have. Scope after G1; may land after launch.
 
 Plan: [[image-pipeline-plan]] · Scope: [[PRD-Image-Pipeline]]
+
+- **16/12 (Kyle):** brought forward to pre-launch, straight after cut-over; G3 is a light half-day blind check of Gemini vs OpenAI portraits ([[move-character-pictures-to-the-gateway-before-launch]]).
