@@ -205,7 +205,7 @@
   "actual_days": 9.2,
   "finished": null,
   "estimate_assumed": false,
-  "note": "G1 conditional pass 02/12; early slice live 04/12; gateway 004 live in dev and prod 13/12; 005 batches, worker and moderation in dev 14/12, no golden-set smoke has passed yet; smoke preflight and Xano redirect on PR #33 and the callback crash fix on PR #34 (neither recorded as merged); next deploy dev, re-run the smoke, red-team run, then Xano Session A; character pictures (IP-18) now pre-launch"
+  "note": "G1 conditional pass 02/12; early slice live 04/12; gateway 004 live in dev and prod 13/12; 005 live in dev, first clean golden book 17/12 (13/13 images in 79 s, about $1.31); credential refresh (PR #35) and required image format (PR #36) wait for merge; next re-run the smoke, red-team run, prod promote, then Xano Session A including the cut-over (about 18–22/12); character pictures (IP-18) pre-launch"
  },
  {
   "order": 17,
