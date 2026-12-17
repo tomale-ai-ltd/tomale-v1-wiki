@@ -1,6 +1,6 @@
 ---
 type: plan
-title: "IP-10 Xano Session A: gateway image jobs, callback webhook, signed image reads (A0–A12) and Postman folder 9"
+title: "IP-10 Xano Session A: gateway image jobs, callback webhook, signed image reads (A0–A12) and Postman folder 10"
 project: tomale-rn-v1
 status: draft
 date: 2026-12-17
@@ -146,8 +146,8 @@ Create function test/dispatch_story_to_gateway. Input int instant_stories_id. Fo
 ```
 Used to run real stories through the gateway before anything is switched on (IP-11 shadow mode).
 
-## A11: Postman folder 9 (gateway)
-In `_tests`, new folder 9, with collection variables for the HMAC secret (set by Kyle, not committed) and a pre-request script that signs each callback body (CryptoJS HmacSHA256 over `timestamp + "." + body`):
+## A11: Postman folder 10 (gateway; folder 9 is make-a-story 011)
+In `_tests`, new folder 10, with collection variables for the HMAC secret (set by Kyle, not committed) and a pre-request script that signs each callback body (CryptoJS HmacSHA256 over `timestamp + "." + body`):
 1. Callback bad signature → 401 INVALID_SIGNATURE; old timestamp → 401 STALE_TIMESTAMP; nothing changed.
 2. Callback complete for a fixture page job → 200; page has image_s3_key; job complete; token_usage row added.
 3. The same callback again → 200 ignored; no second token_usage row.
@@ -172,7 +172,7 @@ Then the full `_tests` regression (all folders) green.
 5. Rollback, if needed: `image_gateway_enabled` "false" and the OpenAI records back to default. Rehearse it once (IP-17).
 6. Rewrite [[image-generation-flow]] from [[image-pipeline-future-state]] (pending update).
 
-**Done when:** A0–A13 pass, Postman folder 9 and the full regression are green, the snapshot is taken first, the gateway's dev callback URL points at A7, and new stories use the gateway. The launch gate G2 (load test, chaos tests, security review, printed proof, rollback drill) still runs before the public launch, on this setup.
+**Done when:** A0–A13 pass, Postman folder 10 and the full regression are green, the snapshot is taken first, the gateway's dev callback URL points at A7, and new stories use the gateway. The launch gate G2 (load test, chaos tests, security review, printed proof, rollback drill) still runs before the public launch, on this setup.
 
 ## Open points for Session A
 - Papermill fetch timing vs 1-hour signed URLs (A0 check).
