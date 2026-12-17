@@ -278,5 +278,15 @@
   "date": "2026-12-14",
   "milestone": "M5",
   "what": "012 phonics settled for V1: tap a highlighted word to hear it, sounding out moved to V2 after the pure-sound TTS test failed; regression run passed"
+ },
+ {
+  "date": "2026-12-16",
+  "milestone": "MI",
+  "what": "Gateway 005 smoke hardened (PR #33, not merged): sign-in preflight, one allowed redirect from the Xano file host, and job error codes printed"
+ },
+ {
+  "date": "2026-12-17",
+  "milestone": "MI",
+  "what": "Gateway 005 worker callback crash traced to a pricing file missing from the image and fixed on PR #34 (not merged)"
  }
 ]

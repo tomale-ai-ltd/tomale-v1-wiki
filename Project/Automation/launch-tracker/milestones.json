@@ -202,10 +202,10 @@
   "est_max": 9,
   "status": "in progress",
   "progress": 0.64,
-  "actual_days": 7.2,
+  "actual_days": 9.2,
   "finished": null,
   "estimate_assumed": false,
-  "note": "G1 conditional pass 02/12; early slice live 04/12; gateway 004 live in dev and prod 13/12; 005 batches, worker and moderation running in dev 14/12, but the first golden-set smoke got 503 on all 13 tasks and made no images; fixes on PR #32 (not merged); next merge, smoke re-run and red-team run, then Xano Session A"
+  "note": "G1 conditional pass 02/12; early slice live 04/12; gateway 004 live in dev and prod 13/12; 005 batches, worker and moderation in dev 14/12, no golden-set smoke has passed yet; smoke preflight and Xano redirect on PR #33 and the callback crash fix on PR #34 (neither recorded as merged); next deploy dev, re-run the smoke, red-team run, then Xano Session A; character pictures (IP-18) now pre-launch"
  },
  {
   "order": 17,

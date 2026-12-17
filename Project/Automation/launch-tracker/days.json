@@ -178,5 +178,17 @@
   "delivered": 0.6,
   "milestones": "MI, M5",
   "headline": "The image worker is built end to end with three layers of safety checks, and phonics taps are settled for V1"
+ },
+ {
+  "date": "2026-12-16",
+  "delivered": 0.0,
+  "milestones": "MI",
+  "headline": "The image smoke test now checks sign-ins first and says plainly why a job failed"
+ },
+ {
+  "date": "2026-12-17",
+  "delivered": 0.0,
+  "milestones": "MI",
+  "headline": "The worker's callback crash is found and its fix is ready to merge"
  }
 ]

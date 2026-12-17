@@ -1,6 +1,6 @@
 {
   "note": "Project knowledge sync manifest: vault-relative path (project doc path) -> first 16 hex of sha256 at last upload. Maintained by the daily pipeline.",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "files": {
     "Canonical/CURRENT.md": "94adc2e0dba19aac",
     "Canonical/agent-context-sync.md": "8437ed5e93fdd58c",
@@ -282,6 +282,9 @@
     "Canonical/pending-updates/PU-2026-12-14-02.md": "3d41c0222fe5f479",
     "Canonical/pending-updates/PU-2026-12-13-02.md": "45978700fad405a4",
     "Canonical/pending-updates/PU-2026-12-13-01.md": "fb3c20780a2b2a14",
-    "Canonical/pending-updates/PU-2026-12-14-01.md": "5642831e0295ddd6"
+    "Canonical/pending-updates/PU-2026-12-14-01.md": "5642831e0295ddd6",
+    "Canonical/pending-updates/PU-2026-12-17-01.md": "91537161c98677b2",
+    "Project/Decisions/move-character-pictures-to-the-gateway-before-launch.md": "174523d08a7853d4",
+    "Project/Decisions/follow-one-redirect-from-the-xano-file-host-for-reference-images.md": "b725f077c6796d2c"
   }
 }
