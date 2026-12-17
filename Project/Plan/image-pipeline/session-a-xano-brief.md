@@ -84,11 +84,12 @@ The existing OpenAI page and cover records stay the defaults and become the fall
 ```
 Create function gateway/build_image_job. Inputs: int image_jobs_id, int executor_runs_id. Returns one job object for the gateway batch, exactly per contracts/gateway.openapi.yaml 0.3.0 (PageBatchJob or CoverBatchJob). Read-only: it changes no rows.
 - image_jobs_id, attempt (the job's current attempt), executor_runs_id, job_type ("page-image" or "cover-image"), use_reference true, instruction null.
-- data_model: the default active record of that type whose model_settings.route == "tomale_gateway" — snapshot {id, slug, version, model_settings, prompt_template, output_schema}.
+- data_model: the active record of that type whose model_settings.route == "tomale_gateway" (if several, prefer is_default true, then the highest id; none → stop with error GATEWAY_RECORD_MISSING). Don't require is_default: the gateway records stay non-default until A13. Snapshot {id, slug, version, model_settings, prompt_template, output_schema}.
 - inputs for a page: page_text, page_number, synopsis, characters, artwork_style, theme. For a cover: title, subtitle (null if none), synopsis, characters, artwork_style, theme.
-- characters: at most 4 (the page's own characters if the story records them, else the story's characters in their order). Each {id, name, attributes: {physical_description, primary_attributes, face_attributes, eyes_attributes, hair_attributes, clothing_attributes}, reference_image_url: the character's cover_image.url, reference_image_s3_key: null}. Skip a character with no cover image.
+- characters: at most 4 (the page's own characters if the story records them, else the story's characters in their order). Each {id, name, attributes: {physical_description, primary_attributes, face_attributes, eyes_attributes, hair_attributes, clothing_attributes}, reference_image_url: the character's cover_image.url or null, reference_image_s3_key: null}. Keep a character with no cover image (url null); the contract needs at least one character. physical_description is a string ("" if empty); each *_attributes is an object ({} if empty).
 - artwork_style: {description, positive_prompt: image_prompt_positive, negative_prompt: image_prompt_negative, sample_image_url: sample_image.url or null}.
 - theme: {name, keywords: a list of strings (split the stored keywords if they're one string)}.
+Strings never null where the contract says string (use ""). No extra keys (the contract sets additionalProperties false).
 No page text, names or descriptions go into logs.
 ```
 
