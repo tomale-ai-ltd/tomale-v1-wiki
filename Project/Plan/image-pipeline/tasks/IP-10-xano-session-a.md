@@ -9,7 +9,7 @@ depends:
   - "[[IP-09-gateway-and-worker]]"
 gate: ""
 effort_days: 1.5
-target: 2026-12-17
+target: 2026-12-22
 scoping: full-spec
 project: tomale-rn-v1
 ---
@@ -23,3 +23,5 @@ project: tomale-rn-v1
 **Notes:** Brief to write after IP-04, in the format of the M3 briefs.
 
 Plan: [[image-pipeline-plan]] · Scope: [[PRD-Image-Pipeline]]
+
+- **17/12:** brief written ([[session-a-xano-brief]], A0–A13); includes the switch-on (A13), so Session A is also the cut-over.

@@ -25,3 +25,5 @@ project: tomale-rn-v1
 **Notes:** Rollback: the OpenAI fallback record back to default.
 
 Plan: [[image-pipeline-plan]] · Scope: [[PRD-Image-Pipeline]]
+
+- **17/12 (Kyle):** the cut-over itself moves into Session A (A13, about 18–22/12). What remains here is the launch gate G2 on the live setup: load test, chaos tests, security review, printed proof and rollback drill, before the public launch ([[merge-session-a-and-cut-over-and-drop-the-image-migration]]).

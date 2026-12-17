@@ -19,7 +19,7 @@ related:
 
 Paste one prompt at a time into Xano AI, in order. Send Claude the Xano AI's summary (or the code) before publishing each; Claude diffs it against the mirror. Checked against the Xano mirror at `6c69114` (sync 13/12) and the gateway contract **0.3.0** (`contracts/gateway.openapi.yaml`, examples in `contracts/examples/`). Refusals follow 011/012: `inputerror` (400) with `payload: {code, message}`; strict comparisons everywhere.
 
-**What Session A does:** builds the gateway path next to today's OpenAI path, **switched off**. Pages and covers can be sent to the gateway, results come back through a signed webhook, and stored S3 keys are read back as 1-hour signed URLs. **What it doesn't do:** flip the defaults (that's Session B, IP-16, at cut-over), move character pictures (IP-18, after cut-over), touch page audio, or migrate older images (M9).
+**What Session A does:** builds the gateway path, proves it end to end, then **switches it on** (A13). There are no live users, so Session A and the old Session B (cut-over) are one session ([[merge-session-a-and-cut-over-and-drop-the-image-migration]], Kyle 17/12). Pages and covers go to the gateway, results come back through a signed webhook, and stored S3 keys are read back as 1-hour signed URLs. **What it doesn't do:** move character pictures (IP-18, next), touch page audio, or migrate older images (dropped; chosen test-account stories are regenerated with A10 instead).
 
 **Environment:** the current Xano workspace is dev (Kyle 08/12), so everything points at the **dev** gateway, the **dev** signer and the **dev** bucket. Prod is a later clone with prod values.
 
@@ -164,7 +164,15 @@ Then the full `_tests` regression (all folders) green.
 3. Open the story on the phone: pictures load (signed URLs), 3:2 landscape, the reader is fine, and the cover shows on the Bookshelf.
 4. Order flow: generate the PDF for it (dev) and check the images appear in the proof.
 
-**Done when:** A0–A12 pass, Postman folder 9 and the full regression are green, the snapshot is taken first, and the gateway's dev callback URL points at A7. Defaults are still the OpenAI records and `image_gateway_enabled` is `"false"` until Session B.
+## A13: switch on (Kyle, after A12 passes)
+1. Make the gateway page and cover records the defaults (`is_default true`) and set the OpenAI page and cover records `is_default false` (keep them `active`: they're the fallback).
+2. Set `image_gateway_enabled` to `"true"`.
+3. Create one new story in the app and watch it finish through the gateway (target: about 1–2 minutes instead of 10–15).
+4. Regenerate the chosen test-account stories (Postman fixtures and any demo stories Kyle lists) with test/dispatch_story_to_gateway, so their pictures move to S3.
+5. Rollback, if needed: `image_gateway_enabled` "false" and the OpenAI records back to default. Rehearse it once (IP-17).
+6. Rewrite [[image-generation-flow]] from [[image-pipeline-future-state]] (pending update).
+
+**Done when:** A0–A13 pass, Postman folder 9 and the full regression are green, the snapshot is taken first, the gateway's dev callback URL points at A7, and new stories use the gateway. The launch gate G2 (load test, chaos tests, security review, printed proof, rollback drill) still runs before the public launch, on this setup.
 
 ## Open points for Session A
 - Papermill fetch timing vs 1-hour signed URLs (A0 check).

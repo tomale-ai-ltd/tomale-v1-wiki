@@ -42,9 +42,9 @@ Every gate has a safe fallback (the OpenAI record), so the launch never depends 
 |---|---|
 | 24–28 Nov | IP-00 Session 0 (by 27/11), IP-01 credits, IP-02 G0 spike, IP-05 golden set |
 | 1–12 Dec | IP-04 spec and contract, IP-06 harness, IP-08 Terraform, IP-09 gateway, IP-07 G1 bake-off |
-| about 15–17 Dec | IP-10 Session A (with IP-03 text and voice models) |
-| 18 Dec–8 Jan | IP-11 shadow, IP-12 load, IP-13 chaos, IP-14 review, IP-15 printed proof (order by 5/01) |
-| about 11–13 Jan | IP-16 Session B cut-over |
+| about 18–22 Dec | IP-10 Session A, including the switch-on (A13; old Session B merged in, Kyle 17/12) |
+| from Session A to 9 Jan | IP-18 character pictures (light G3), IP-12 load, IP-13 chaos, IP-14 review, IP-15 printed proof (order by 5/01) |
+| by about 13 Jan | IP-16: launch gate G2 on the live setup (cut-over already done in Session A) |
 | from about 15 Jan | IP-17 runbooks and drill; launch freeze from about 18/01 |
 
 IP-03 has hard dates: TTS ends 6/01 and `gpt-4o-mini` ends 14/01. If Session A slips past about 20/12, do IP-03 in its own Xano session.

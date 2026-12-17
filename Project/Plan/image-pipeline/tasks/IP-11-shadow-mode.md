@@ -2,7 +2,7 @@
 type: plan-task
 id: IP-11
 title: "Shadow mode for a week"
-status: todo
+status: superseded
 owner: "Cursor + Kyle"
 depends:
   - "[[IP-10-xano-session-a]]"
@@ -22,3 +22,5 @@ project: tomale-rn-v1
 **Notes:** Needs a per-story switch in the executor or test-only default switching; settle in the Session A brief.
 
 Plan: [[image-pipeline-plan]] · Scope: [[PRD-Image-Pipeline]]
+
+- **17/12 (Kyle):** dropped as a separate step. With no live users, Session A switches the gateway on (A13) and everyday dev use replaces shadow mode; the Pastel chalk prompt check moves to that use ([[merge-session-a-and-cut-over-and-drop-the-image-migration]]).
