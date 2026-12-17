@@ -1,0 +1,172 @@
+---
+type: plan
+title: "IP-10 Xano Session A: gateway image jobs, callback webhook, signed image reads (A0–A12) and Postman folder 9"
+project: tomale-rn-v1
+status: draft
+date: 2026-12-17
+last_verified: 2026-12-17
+related:
+  - "[[IP-10-xano-session-a]]"
+  - "[[005-batches-worker-brief]]"
+  - "[[generate-story-images-through-a-cloud-run-gateway-with-xano-callbacks]]"
+  - "[[serve-signed-image-urls-from-cut-over]]"
+  - "[[regenerate-borderline-images-then-fail]]"
+  - "[[follow-one-redirect-from-the-xano-file-host-for-reference-images]]"
+  - "[[move-character-pictures-to-the-gateway-before-launch]]"
+---
+
+# Session A: Xano side of the image pipeline
+
+Paste one prompt at a time into Xano AI, in order. Send Claude the Xano AI's summary (or the code) before publishing each; Claude diffs it against the mirror. Checked against the Xano mirror at `6c69114` (sync 13/12) and the gateway contract **0.3.0** (`contracts/gateway.openapi.yaml`, examples in `contracts/examples/`). Refusals follow 011/012: `inputerror` (400) with `payload: {code, message}`; strict comparisons everywhere.
+
+**What Session A does:** builds the gateway path next to today's OpenAI path, **switched off**. Pages and covers can be sent to the gateway, results come back through a signed webhook, and stored S3 keys are read back as 1-hour signed URLs. **What it doesn't do:** flip the defaults (that's Session B, IP-16, at cut-over), move character pictures (IP-18, after cut-over), touch page audio, or migrate older images (M9).
+
+**Environment:** the current Xano workspace is dev (Kyle 08/12), so everything points at the **dev** gateway, the **dev** signer and the **dev** bucket. Prod is a later clone with prod values.
+
+**Before you start (gates):**
+- Gateway PRs merged and dev green: AWS credentials refresh (lazy STS), image format (3:2 / 2K required). The golden smoke passed 13/13 on 17/12.
+- 012's Xano R1–R4 are published already, or wait until after Session A. Don't interleave: both edit `image_worker_tick`, the reaper and the executors.
+- Snapshot the workspace.
+
+## A0: spike (test functions, no schema change)
+
+Proves the two risky pieces before anything is built on them. Request history off on both.
+```
+Create two custom test functions. Change nothing else. Request history off (history = 0): they use secrets.
+
+test/signer_spike — input text key (default "images/stories/648/179750416972801-1.png").
+1. Body: build the JSON string {"keys":[<key>]} once, in a lambda (JSON.stringify), and keep that exact string.
+2. Timestamp: Unix epoch seconds as a string. Signature: in the same lambda, Node crypto createHmac("sha256", $env.xano_to_signer_hmac).update(timestamp + "." + body, "utf8").digest("hex").
+3. api.request POST $env.image_signer_url (no path; the function URL itself), timeout 10, headers "Content-Type: application/json", "X-Tomale-Timestamp: <timestamp>", "X-Tomale-Signature: <signature>", sending the exact body string as the raw request body (the same way gateway/tts does).
+4. Return {status, expires_at, url} from the response ({"urls": {<key>: <url>}, "expires_at": <unix>}). Don't log the URL anywhere else.
+
+test/callback_verify_spike — an API endpoint in the webhooks group, POST /test/callback_verify.
+1. util.get_raw_input to get the exact raw body string; read headers X-Tomale-Timestamp and X-Tomale-Signature.
+2. In one lambda: recompute createHmac("sha256", $env.gateway_to_xano_hmac).update(timestamp + "." + raw, "utf8").digest("hex"); compare with crypto.timingSafeEqual on equal-length buffers (unequal length = mismatch); check |now - timestamp| <= 300.
+3. Return {valid: true|false, reason: "ok"|"INVALID_SIGNATURE"|"STALE_TIMESTAMP"}. Return nothing else from the body.
+```
+Pass: the signer spike returns 200 and a `https://d3534gub1wyzml.cloudfront.net/images/stories/648/…?Expires=…&Signature=…&Key-Pair-Id=…` URL that opens the image in a browser; the callback spike returns `valid: true` for a Postman request signed in a pre-request script with the same secret, and `INVALID_SIGNATURE` for a tampered body. Delete both after A7 and A9 pass.
+
+**Also check in A0 (ask Xano AI, no build):** how `docgen` sends page and cover images to Papermill (URL or bytes) and **how long after the call Papermill fetches them**. Signed URLs last 1 hour; if Papermill fetches later than that, A9 needs a different approach for print.
+
+## A1: environment variables (Kyle, by hand)
+Values are secret: copy them straight to the clipboard, never into chat or notes.
+- `image_gateway_url` — exists (dev gateway).
+- `xano_to_gateway_hmac` — exists.
+- `gateway_to_xano_hmac` — new. `gcloud secrets versions access latest --secret=gateway-to-xano-hmac --project=tomale-image-dev | pbcopy`, paste into Xano, then clear the clipboard.
+- `image_signer_url` — new: `https://3rc6tboes7gevzh7623bwwx5wq0ldfmu.lambda-url.eu-west-2.on.aws/` (dev; not secret).
+- `xano_to_signer_hmac` — new. `aws secretsmanager get-secret-value --secret-id xano-to-signer-hmac --region eu-west-2 --profile tomale-dev --query SecretString --output text | pbcopy`, paste, clear.
+- `image_gateway_enabled` — new, `"false"`. The kill switch: when false, nothing is sent to the gateway even if a gateway record is the default.
+- `image_gateway_lease_seconds` — new, `1500` (longer than the worker's 1200-second claim lease).
+
+## A2: schema
+```
+Schema change only. Don't change any endpoint or function. Suggest a snapshot first.
+1. Table image_jobs: add "dispatched" to the status enum (keep the existing values). Add text gateway_batch_id (nullable).
+2. Table "instant story pages": add text image_s3_key (nullable).
+3. Table "instant stories": add text cover_image_s3_key (nullable).
+4. Table executor_runs: add json gateway_result (nullable). (executor_name is free text already.)
+5. Table token_usage: no change if provider and model are free text; otherwise allow provider "vertex".
+6. Table "data models": add "moderation-image" to the type enum if it isn't there.
+```
+Then `pnpm run update:datamodel` in Cursor (app repo) so the generated data model stays current.
+
+## A3: data model records (no code change)
+Add three rows, all `status "active"`, **`is_default false`** (Session B flips the page and cover defaults):
+1. **Page image, gateway:** type `story-page-image`, slug `tomale_story_page_image_gateway_v_2_0`, version `2.0`. `prompt_template` and `output_schema` from `contracts/examples/page-image.v1.json` in the gateway repo. `model_settings` from the same file **plus** `"route": "tomale_gateway"`. It must carry `"aspect_ratio": "3:2"` and `"image_size": "2K"` (the worker refuses a page or cover job without them).
+2. **Cover image, gateway:** type `story-cover-image` (or the cover type you use today), slug `tomale_story_cover_image_gateway_v_2_0`, from `contracts/examples/cover-image.v1.json`, same `route`, ratio and size.
+3. **Image moderation:** type `moderation-image`, slug `tomale_moderation_image_v_1_0`, version `1.0`, from `contracts/examples/moderation-image.v1.json`, `is_default true` (it's only used by the gateway path).
+
+**Add to both page and cover prompt templates** (Kyle 17/12, print crop): "Keep the main characters and key details within the central 85% of the width; the left and right edges may be cropped in print." Keep "no text or lettering in the image".
+The existing OpenAI page and cover records stay the defaults and become the fallback ([[keep-openai-image-record-as-fallback-provider]]).
+
+## A4: build one job's payload
+```
+Create function gateway/build_image_job. Inputs: int image_jobs_id, int executor_runs_id. Returns one job object for the gateway batch, exactly per contracts/gateway.openapi.yaml 0.3.0 (PageBatchJob or CoverBatchJob). Read-only: it changes no rows.
+- image_jobs_id, attempt (the job's current attempt), executor_runs_id, job_type ("page-image" or "cover-image"), use_reference true, instruction null.
+- data_model: the default active record of that type whose model_settings.route == "tomale_gateway" — snapshot {id, slug, version, model_settings, prompt_template, output_schema}.
+- inputs for a page: page_text, page_number, synopsis, characters, artwork_style, theme. For a cover: title, subtitle (null if none), synopsis, characters, artwork_style, theme.
+- characters: at most 4 (the page's own characters if the story records them, else the story's characters in their order). Each {id, name, attributes: {physical_description, primary_attributes, face_attributes, eyes_attributes, hair_attributes, clothing_attributes}, reference_image_url: the character's cover_image.url, reference_image_s3_key: null}. Skip a character with no cover image.
+- artwork_style: {description, positive_prompt: image_prompt_positive, negative_prompt: image_prompt_negative, sample_image_url: sample_image.url or null}.
+- theme: {name, keywords: a list of strings (split the stored keywords if they're one string)}.
+No page text, names or descriptions go into logs.
+```
+
+## A5: send to the gateway
+```
+Create function gateway/dispatch_image_jobs. Input: int[] image_jobs_ids (1–20, same story), int instant_stories_id. Request history off (history = 0): it uses a secret.
+1. Stop with {dispatched: 0, reason: "disabled"} unless $env.image_gateway_enabled == "true".
+2. For each job: increment attempt (stop the job as error_terminal if attempt > max_attempts), add an executor_runs row (executor_name "gateway_dispatch", job_type, status "queued", image_jobs_id), and build the job with gateway/build_image_job.
+3. batch_id = "story-" ~ instant_stories_id ~ "-" ~ now (epoch ms). Body {batch_id, instant_stories_id, jobs, moderation_model}, moderation_model = snapshot of the active moderation-image record.
+4. Sign and send exactly like gateway/tts (one lambda for body + timestamp + signature; raw body): POST $env.image_gateway_url ~ "/v1/batches", timeout 30.
+5. On 202: for each accepted job → status "dispatched", gateway_batch_id, locked_until = now + image_gateway_lease_seconds. For each rejected job → status "error_terminal", executor_runs status "error" with executor_result {code, message}.
+6. On 401, 503 (KILL_SWITCH) or any other failure: every job in the batch → status "error_retry", retry_at = now + image_retry_base_backoff_seconds, executor_runs error. Never leave a job "processing".
+7. Return {accepted, rejected, status}.
+```
+
+## A6: route jobs to the gateway (orchestrator, tick, reaper)
+```
+Change three functions. Page-audio and character-image jobs are unchanged.
+1. ai pipeline/orchestrator_story_images: after creating the jobs, if $env.image_gateway_enabled == "true" and the default active story-page-image record has model_settings.route == "tomale_gateway", call gateway/dispatch_image_jobs once with all of this story's queued cover-image and page-image job ids (the whole book at once).
+2. ai pipeline/image_worker_tick: for claimed cover-image and page-image jobs, when the same condition holds, don't run the OpenAI executor; collect them and call gateway/dispatch_image_jobs per story (max 20 per call). This is the safety net for error_retry and requeued jobs. Otherwise behave exactly as today.
+3. Reaper (in the tick): also release jobs with status "dispatched" whose locked_until is older than now - image_reaper_grace_seconds: → "error_retry", attempt unchanged (dispatch increments it), retry_at now. Don't count "dispatched" in the running-concurrency throttle.
+```
+
+## A7: the callback webhook
+```
+Create an API endpoint in the webhooks group: POST /image_jobs/result. No auth (it's verified by HMAC). Request history off.
+1. util.get_raw_input; verify exactly as test/callback_verify_spike (gateway_to_xano_hmac, timingSafeEqual, 300 s window). On failure return 401 with {code: "INVALID_SIGNATURE"|"STALE_TIMESTAMP"} and change nothing.
+2. Parse the body (CallbackRequest, contract 0.3.0). Get the image job. Return 200 {ok: true, ignored: true} and change nothing if: the job doesn't exist, the job's attempt != body.attempt, or the job is already "complete" (idempotent).
+3. status "complete": for a page-image, set instant_story_pages.image_s3_key = storage.s3_key (leave image as it is); for a cover-image, set instant_stories.cover_image_s3_key. Job → "complete", locked_until now. executor_runs → "success", completed_at, gateway_result = {status, provider, model, timings, moderation: {enforcement, judge}} (no prompt text). Add a token_usage row: type "story_image", provider and model from the body, input_tokens/output_tokens/estimated_cost_usd from usage, result "success", attempt_number, completed_at.
+   Recount images_remaining as pages with image == null AND image_s3_key == null; then run story_completion_check (async).
+4. status "error_retry": job → "error_retry", priority + 10, retry_at = now + max(error.retry_after_seconds, image_retry_base_backoff_seconds), locked_until now. executor_runs error. token_usage row if usage is present (result "error").
+5. status "error_terminal": job → "error_terminal". executor_runs error with the error code and message. token_usage row if usage is present. If error.code == "MODERATION_BLOCKED" and moderation.enforcement == "flag_account": add moderation_flags {users_id, instant_stories_id, type "image", kind "flag_account", categories_triggered from moderation.rekognition_labels and judge defects}.
+6. Return 200 {ok: true} quickly (the gateway waits 20 seconds).
+```
+Then tell Claude the full URL of this endpoint: the gateway's dev `callback_url` is switched from the dev test receiver to it (a small gateway PR, Cursor).
+
+## A8: count S3 keys as images
+```
+Wherever a page counts as "has an image" or "missing an image", treat image_s3_key as an image too:
+- executor_page_image's images_remaining recount, story_completion_check, and any other place that tests instant_story_pages.image == null or instant_stories.cover_image == null.
+List every place you changed.
+```
+
+## A9: signed reads
+```
+1. Create function media/sign_keys. Input: text[] keys (0–50). Returns an object {key: url}. Empty input → {}. Signs with $env.xano_to_signer_hmac exactly as test/signer_spike. On any failure return {} and log only {status, key_count} (never a URL). Request history off.
+2. Everywhere the app or print reads a page image or a story cover, use the S3 key first: url = signed[key] if the record has an S3 key, else the existing native URL (older stories keep working until M9). One sign_keys call per request (collect all keys first, max 50; for more, call in chunks of 50).
+   At least: GET /instant_stories/{id} (cover + every page), GET /instant_stories (list covers), and the docgen PDF functions (cover and inner pages). List every endpoint and function that reads image.url or cover_image.url and say which you changed.
+3. Character pictures are unchanged (they stay on Xano storage until IP-18).
+```
+
+## A10: test dispatch (for shadow testing before Session B)
+```
+Create function test/dispatch_story_to_gateway. Input int instant_stories_id. For that story only, regardless of image_gateway_enabled and the default records: create fresh cover-image and page-image jobs (attempt 0) and call gateway/dispatch_image_jobs with them, using the gateway records by slug. Don't touch the story's existing images or jobs. Request history off.
+```
+Used to run real stories through the gateway before anything is switched on (IP-11 shadow mode).
+
+## A11: Postman folder 9 (gateway)
+In `_tests`, new folder 9, with collection variables for the HMAC secret (set by Kyle, not committed) and a pre-request script that signs each callback body (CryptoJS HmacSHA256 over `timestamp + "." + body`):
+1. Callback bad signature → 401 INVALID_SIGNATURE; old timestamp → 401 STALE_TIMESTAMP; nothing changed.
+2. Callback complete for a fixture page job → 200; page has image_s3_key; job complete; token_usage row added.
+3. The same callback again → 200 ignored; no second token_usage row.
+4. Callback with the wrong attempt → 200 ignored.
+5. error_retry → job error_retry with retry_at in the future.
+6. error_terminal MODERATION_BLOCKED + flag_account → job error_terminal; moderation_flags row.
+7. Story detail for that story → the page URL is a CloudFront signed URL; an older story still returns its native URL.
+8. Kill switch: image_gateway_enabled "false" → test dispatch is refused (A5 step 1 returns disabled) — only if A10 honours the switch; otherwise skip.
+Then the full `_tests` regression (all folders) green.
+
+## A12: end-to-end (Kyle)
+1. Pick a real dev story. Run test/dispatch_story_to_gateway on it.
+2. Watch it complete (Cloud Tasks / worker logs) and the callbacks land (executor_runs, image_jobs).
+3. Open the story on the phone: pictures load (signed URLs), 3:2 landscape, the reader is fine, and the cover shows on the Bookshelf.
+4. Order flow: generate the PDF for it (dev) and check the images appear in the proof.
+
+**Done when:** A0–A12 pass, Postman folder 9 and the full regression are green, the snapshot is taken first, and the gateway's dev callback URL points at A7. Defaults are still the OpenAI records and `image_gateway_enabled` is `"false"` until Session B.
+
+## Open points for Session A
+- Papermill fetch timing vs 1-hour signed URLs (A0 check).
+- What happens to a story today when one page ends `error_terminal` (does it ever leave "In Queue"?). Not changed here; note it for Session B.
+- Character pictures move to the gateway after cut-over ([[move-character-pictures-to-the-gateway-before-launch]]); until then reference images are Xano `/vault/` URLs, which the worker follows one redirect for.
