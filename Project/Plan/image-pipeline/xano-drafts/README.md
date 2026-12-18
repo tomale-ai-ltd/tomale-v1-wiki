@@ -18,8 +18,10 @@ Written by Claude because Xano AI was unavailable (Google AI Studio spend cap). 
 | A9 | `function_docgen_papermill_generate_pdf_cover.xs` | replaces `docgen/papermill_generate_pdf_cover` | published 18/12 |
 | A9 | `function_docgen_papermill_generate_pdf_inner.xs` | replaces `docgen/papermill_generate_pdf_inner` | published 18/12 |
 
-| A10 | `test_dispatch_story_to_gateway.xs` | new function `test/dispatch_story_to_gateway` | draft |
-| A10 | (one line, from chat) | `ai pipeline/image_worker_tick`: gateway jobs stay on the gateway | draft |
+| A10 | `test_dispatch_story_to_gateway.xs` | new function `test/dispatch_story_to_gateway` | published 18/12 |
+| A10 | (one line, from chat) | `ai pipeline/image_worker_tick`: gateway jobs stay on the gateway | published 18/12 |
+| A7 fix | `gateway_apply_image_result.xs` + slim `webhooks_image_jobs_result_POST.xs` | callback writes moved into a function (body `status` was overwriting the story status) | published 18/12 |
+| A4 fix | (from chat) | `gateway/build_image_job`: Xano `*.xano.io/vault/` URLs rewritten to `https://api.tomale.ai` | published 18/12 |
 
 A4 (`gateway/build_image_job`), A5 (`gateway/dispatch_image_jobs`) and the A8 one-line edits were pasted from chat.
 
