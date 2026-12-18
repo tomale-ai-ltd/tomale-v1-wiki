@@ -1,0 +1,1025 @@
+{
+  "info": {
+    "_postman_id": "45f1894e-0acd-45bc-b1ce-1ddc63884748",
+    "name": "_tests folder 10 (Image gateway, Session A) - move into _tests",
+    "description": "Callback webhook (A7) and signed image reads (A9).\n\nBefore running:\n1. Environment: runGatewayTests = true; gateway_to_xano_hmac = the dev secret (Current value only, never Initial). webhooks_url and auth_base_url as for the other folders.\n2. For 10B: in Xano run test/gateway_callback_fixture with instant_stories_id 740 (a story made through the gateway) and paste its whole JSON output into the collection variable f10Fixture. Run the fixture again before each full re-run of 10B.\n3. 10B-6 adds a moderation_flags row: it only runs with runGatewayFlagTest = true; delete the row afterwards.\n4. 10C-2: set f10OldStoryId to a Done story made before the gateway.\n\nThe kill switch (A10 refuses when image_gateway_enabled is not \"true\") is checked in Xano, not here.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{bearerToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "10. Image gateway (Session A)",
+      "item": [
+        {
+          "name": "10A · Callback checks (no fixture)",
+          "item": [
+            {
+              "name": "10A-1 · callback with a bad signature — 401 INVALID_SIGNATURE",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "send(callback({ image_jobs_id: 999999999 }), { badSignature: true });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10A-1: 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"10A-1: INVALID_SIGNATURE\", () => pm.expect(JSON.stringify(j())).to.include(\"INVALID_SIGNATURE\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10A-2 · callback with a 10-minute-old timestamp — 401 STALE_TIMESTAMP",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "send(callback({ image_jobs_id: 999999999 }), { ageSeconds: 600 });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10A-2: 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"10A-2: STALE_TIMESTAMP\", () => pm.expect(JSON.stringify(j())).to.include(\"STALE_TIMESTAMP\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10A-3 · body changed after signing — 401 INVALID_SIGNATURE",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "send(callback({ image_jobs_id: 999999999 }), { signBody: JSON.stringify(callback({ image_jobs_id: 1 })) });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10A-3: 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"10A-3: INVALID_SIGNATURE\", () => pm.expect(JSON.stringify(j())).to.include(\"INVALID_SIGNATURE\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10A-4 · signed, but image_jobs_id is not a number — 400 VALIDATION_FAILED",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "send(callback({ image_jobs_id: \"abc\" }));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10A-4: 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"10A-4: VALIDATION_FAILED\", () => pm.expect(JSON.stringify(j())).to.include(\"VALIDATION_FAILED\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10A-5 · signed callback for an unknown job — 200 ignored",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "send(callback({ image_jobs_id: 999999999 }));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10A-5: 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"10A-5: ignored\", () => pm.expect(j().ignored).to.eql(true));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "10B · Callback outcomes (fixture)",
+          "item": [
+            {
+              "name": "10B-1 · complete for the page fixture — 200 ok",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "if (!fx().page_job) { console.log(\"Skipped: run test/gateway_callback_fixture in Xano and paste its output into f10Fixture\"); pm.execution.skipRequest(); }",
+                      "const f = fx();",
+                      "send(callback({ image_jobs_id: f.page_job, executor_runs_id: f.page_run, status: \"complete\", storage: { s3_key: f.s3_key, width: 2528, height: 1696, mime: \"image/png\" } }));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10B-1: 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"10B-1: ok, not ignored\", () => { pm.expect(j().ok).to.eql(true); pm.expect(j().ignored).to.not.eql(true); });",
+                      "console.log(\"Check in Xano: page fixture job complete, its run success with gateway_result, one new token_usage row (cost 0).\");"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10B-2 · the same callback again — 200 ignored (no second usage row)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "if (!fx().page_job) { console.log(\"Skipped: run test/gateway_callback_fixture in Xano and paste its output into f10Fixture\"); pm.execution.skipRequest(); }",
+                      "const f = fx();",
+                      "send(callback({ image_jobs_id: f.page_job, executor_runs_id: f.page_run, status: \"complete\", storage: { s3_key: f.s3_key, width: 2528, height: 1696, mime: \"image/png\" } }));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10B-2: 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"10B-2: ignored\", () => pm.expect(j().ignored).to.eql(true));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10B-3 · callback for the wrong attempt — 200 ignored",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "if (!fx().page_job) { console.log(\"Skipped: run test/gateway_callback_fixture in Xano and paste its output into f10Fixture\"); pm.execution.skipRequest(); }",
+                      "const f = fx();",
+                      "send(callback({ image_jobs_id: f.retry_job, executor_runs_id: f.retry_run, attempt: 2, status: \"complete\", storage: { s3_key: f.s3_key, width: 2528, height: 1696, mime: \"image/png\" } }));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10B-3: 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"10B-3: ignored\", () => pm.expect(j().ignored).to.eql(true));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10B-4 · error_retry for the retry fixture — 200 ok",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "if (!fx().page_job) { console.log(\"Skipped: run test/gateway_callback_fixture in Xano and paste its output into f10Fixture\"); pm.execution.skipRequest(); }",
+                      "const f = fx();",
+                      "send(callback({ image_jobs_id: f.retry_job, executor_runs_id: f.retry_run, status: \"error_retry\", moderation: null, error: { code: \"PROVIDER_RATE_LIMITED\", message: \"test\", retryable: true, retry_after_seconds: 120 } }));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10B-4: 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"10B-4: ok\", () => pm.expect(j().ok).to.eql(true));",
+                      "console.log(\"Check in Xano: retry fixture job error_retry with retry_at about 2 minutes ahead; its run error. (max_attempts 1, so the tick ends it as error_terminal without generating.)\");"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10B-5 · error_terminal for the terminal fixture — 200 ok",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "if (!fx().page_job) { console.log(\"Skipped: run test/gateway_callback_fixture in Xano and paste its output into f10Fixture\"); pm.execution.skipRequest(); }",
+                      "const f = fx();",
+                      "send(callback({ image_jobs_id: f.terminal_job, executor_runs_id: f.terminal_run, status: \"error_terminal\", usage: null, moderation: null, error: { code: \"INTERNAL\", message: \"test\", retryable: false } }));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10B-5: 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"10B-5: ok\", () => pm.expect(j().ok).to.eql(true));",
+                      "console.log(\"Check in Xano: terminal fixture job error_terminal; its run error with the code; no token_usage row.\");"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10B-6 · MODERATION_BLOCKED with flag_account — 200 ok, flag row (opt-in)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Signs the JSON body (timestamp + \".\" + body) with gateway_to_xano_hmac, like the gateway.",
+                      "const secret = pm.environment.get(\"gateway_to_xano_hmac\") || pm.collectionVariables.get(\"gateway_to_xano_hmac\");",
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { console.log(\"Skipped: set env runGatewayTests = true\"); pm.execution.skipRequest(); }",
+                      "if (!secret) { console.log(\"Skipped: set gateway_to_xano_hmac (environment, Current value)\"); pm.execution.skipRequest(); }",
+                      "const fx = () => { try { return JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) { return {}; } };",
+                      "const callback = (o) => Object.assign({",
+                      "  image_jobs_id: 0, attempt: 1, executor_runs_id: 0, status: \"complete\",",
+                      "  storage: null, provider: \"vertex\", model: \"gemini-3.1-flash-image\",",
+                      "  usage: { input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 },",
+                      "  moderation: { enforcement: \"none\", provider_codes: [], rekognition_labels: [], judge: { verdict: \"pass\", defects: [], attempts: 1, quality_flagged: false } },",
+                      "  timings: { total_ms: 0, generate_ms: 0 }, error: null",
+                      "}, o);",
+                      "const send = (obj, opts) => {",
+                      "  opts = opts || {};",
+                      "  const body = JSON.stringify(obj);",
+                      "  const ts = (Math.floor(Date.now() / 1000) - (opts.ageSeconds || 0)).toString();",
+                      "  let sig = CryptoJS.HmacSHA256(ts + \".\" + (opts.signBody || body), secret || \"\").toString(CryptoJS.enc.Hex);",
+                      "  if (opts.badSignature) sig = \"0\".repeat(64);",
+                      "  pm.request.body.update(body);",
+                      "  pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Timestamp\", value: ts });",
+                      "  pm.request.headers.upsert({ key: \"X-Tomale-Signature\", value: sig });",
+                      "};",
+                      "if (!fx().page_job) { console.log(\"Skipped: run test/gateway_callback_fixture in Xano and paste its output into f10Fixture\"); pm.execution.skipRequest(); }",
+                      "if (String(pm.environment.get(\"runGatewayFlagTest\")) !== \"true\") { console.log(\"Skipped: set env runGatewayFlagTest = true (adds a moderation_flags row)\"); pm.execution.skipRequest(); }",
+                      "const f = fx();",
+                      "send(callback({ image_jobs_id: f.flag_job, executor_runs_id: f.flag_run, status: \"error_terminal\", moderation: { enforcement: \"flag_account\", provider_codes: [], rekognition_labels: [\"Test Label\"], judge: { verdict: \"fail\", defects: [], attempts: 1, quality_flagged: false } }, error: { code: \"MODERATION_BLOCKED\", message: \"test\", retryable: false } }));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = () => { try { return pm.response.json() || {}; } catch (e) { return {}; } };",
+                      "pm.test(\"10B-6: 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"10B-6: ok\", () => pm.expect(j().ok).to.eql(true));",
+                      "console.log(\"Check in Xano: one moderation_flags row (type image, kind flag_account, categories [Test Label]); delete it afterwards.\");"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{webhooks_url}}/image_jobs/result",
+                  "host": [
+                    "{{webhooks_url}}"
+                  ],
+                  "path": [
+                    "image_jobs",
+                    "result"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "10C · Signed image reads",
+          "item": [
+            {
+              "name": "10C-1 · GET the gateway story — signed CloudFront images",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\") { pm.execution.skipRequest(); }",
+                      "let f = {}; try { f = JSON.parse(pm.collectionVariables.get(\"f10Fixture\") || \"{}\"); } catch (e) {}",
+                      "pm.variables.set(\"f10StoryId\", f.story || pm.collectionVariables.get(\"f10GatewayStoryId\") || \"740\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json() || {};",
+                      "const cf = (u) => typeof u === \"string\" && u.indexOf(\"https://d3534gub1wyzml.cloudfront.net/images/stories/\") === 0 && u.indexOf(\"Signature=\") > 0;",
+                      "pm.test(\"10C-1: 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"10C-1: cover is a signed CloudFront URL\", () => pm.expect(cf((b.cover_image || {}).url)).to.eql(true));",
+                      "pm.test(\"10C-1: every page is a signed CloudFront URL\", () => pm.expect((b.pages || []).every(p => cf((p.image || {}).url))).to.eql(true));",
+                      "pm.test(\"10C-1: no S3 keys leak\", () => pm.expect(JSON.stringify(b)).to.not.include(\"s3_key\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{auth_base_url}}/instant_stories/{{f10StoryId}}",
+                  "host": [
+                    "{{auth_base_url}}"
+                  ],
+                  "path": [
+                    "instant_stories",
+                    "{{f10StoryId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10C-2 · GET an older story — still its Xano URLs",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (String(pm.environment.get(\"runGatewayTests\")) !== \"true\" || !pm.collectionVariables.get(\"f10OldStoryId\")) { console.log(\"Skipped: set f10OldStoryId to a Done story made before the gateway\"); pm.execution.skipRequest(); }"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json() || {};",
+                      "const xano = (u) => typeof u === \"string\" && (u.indexOf(\"/vault/\") > 0);",
+                      "pm.test(\"10C-2: 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"10C-2: cover still a Xano URL\", () => pm.expect(xano((b.cover_image || {}).url)).to.eql(true));",
+                      "pm.test(\"10C-2: pages still Xano URLs\", () => pm.expect((b.pages || []).every(p => !p.image || xano(p.image.url))).to.eql(true));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{auth_base_url}}/instant_stories/{{f10OldStoryId}}",
+                  "host": [
+                    "{{auth_base_url}}"
+                  ],
+                  "path": [
+                    "instant_stories",
+                    "{{f10OldStoryId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "f10Fixture",
+      "value": ""
+    },
+    {
+      "key": "f10GatewayStoryId",
+      "value": "740"
+    },
+    {
+      "key": "f10OldStoryId",
+      "value": ""
+    }
+  ]
+}

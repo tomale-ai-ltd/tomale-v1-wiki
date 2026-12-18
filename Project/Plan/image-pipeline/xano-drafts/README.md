@@ -23,6 +23,8 @@ Written by Claude because Xano AI was unavailable (Google AI Studio spend cap). 
 | A7 fix | `gateway_apply_image_result.xs` + slim `webhooks_image_jobs_result_POST.xs` | callback writes moved into a function (body `status` was overwriting the story status) | published 18/12 |
 | A4 fix | (from chat) | `gateway/build_image_job`: Xano `*.xano.io/vault/` URLs rewritten to `https://api.tomale.ai` | published 18/12 |
 
+| A11 | `test_gateway_callback_fixture.xs` | new function `test/gateway_callback_fixture` (Postman folder 10 fixtures) | draft |
+
 A4 (`gateway/build_image_job`), A5 (`gateway/dispatch_image_jobs`) and the A8 one-line edits were pasted from chat.
 
 ## A9 audit (every read of a page image or story cover)
