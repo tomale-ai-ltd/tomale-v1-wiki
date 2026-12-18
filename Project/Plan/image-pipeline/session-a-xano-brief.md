@@ -110,12 +110,11 @@ Add tests with mocks: disabled → nothing changes; 202 with one accepted and on
 ```
 
 ## A6: route jobs to the gateway (orchestrator, tick, reaper)
-```
-Change three functions. Page-audio and character-image jobs are unchanged.
-1. ai pipeline/orchestrator_story_images: after creating the jobs, if $env.image_gateway_enabled == "true" and the default active story-page-image record has model_settings.route == "tomale_gateway", call gateway/dispatch_image_jobs once with all of this story's queued cover-image and page-image job ids (the whole book at once).
-2. ai pipeline/image_worker_tick: for claimed cover-image and page-image jobs, when the same condition holds, don't run the OpenAI executor; collect them and call gateway/dispatch_image_jobs per story (max 20 per call). This is the safety net for error_retry and requeued jobs. Otherwise behave exactly as today.
-3. Reaper (in the tick): also release jobs with status "dispatched" whose locked_until is older than now - image_reaper_grace_seconds: → "error_retry", attempt unchanged (dispatch increments it), retry_at now. Don't count "dispatched" in the running-concurrency throttle.
-```
+Written by Claude on 18/12 (Xano AI was unavailable); drafts in `xano-drafts/`, based on the mirror at 6c69114:
+1. New `gateway/route_active`: true when `image_gateway_enabled` is "true" and the default active story-page-image record has `route == "tomale_gateway"`.
+2. `ai pipeline/orchestrator_story_images`: when the route is active, claims this story's queued page and cover jobs (status "processing", short lease, so the tick can't take them) and sends them to `gateway/dispatch_image_jobs` (the whole book at once, max 20 per call). Anything dispatch didn't settle goes back as error_retry for the tick.
+3. `ai pipeline/image_worker_tick`: when the route is active, claimed page and cover jobs skip the tick's attempt increment and the OpenAI executors; they're dispatched per story at the end of the tick. Leftovers are released with backoff. Reaper: "dispatched" jobs past `locked_until` + grace → error_retry, attempt unchanged. "dispatched" isn't counted in the throttle. Page-audio and character-image are unchanged.
+With the switch off, both functions behave as before.
 
 ## A7: the callback webhook
 ```
