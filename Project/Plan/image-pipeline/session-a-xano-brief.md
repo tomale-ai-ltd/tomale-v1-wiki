@@ -95,14 +95,18 @@ No page text, names or descriptions go into logs.
 
 ## A5: send to the gateway
 ```
-Create function gateway/dispatch_image_jobs. Input: int[] image_jobs_ids (1–20, same story), int instant_stories_id. Request history off (history = 0): it uses a secret.
-1. Stop with {dispatched: 0, reason: "disabled"} unless $env.image_gateway_enabled == "true".
-2. For each job: increment attempt (stop the job as error_terminal if attempt > max_attempts), add an executor_runs row (executor_name "gateway_dispatch", job_type, status "queued", image_jobs_id), and build the job with gateway/build_image_job.
-3. batch_id = "story-" ~ instant_stories_id ~ "-" ~ now (epoch ms). Body {batch_id, instant_stories_id, jobs, moderation_model}, moderation_model = snapshot of the active moderation-image record.
-4. Sign and send exactly like gateway/tts (one lambda for body + timestamp + signature; raw body): POST $env.image_gateway_url ~ "/v1/batches", timeout 30.
-5. On 202: for each accepted job → status "dispatched", gateway_batch_id, locked_until = now + image_gateway_lease_seconds. For each rejected job → status "error_terminal", executor_runs status "error" with executor_result {code, message}.
-6. On 401, 503 (KILL_SWITCH) or any other failure: every job in the batch → status "error_retry", retry_at = now + image_retry_base_backoff_seconds, executor_runs error. Never leave a job "processing".
-7. Return {accepted, rejected, status}.
+Create function gateway/dispatch_image_jobs. Input: int[] image_jobs_ids (1–20, same story), int instant_stories_id. Request history off (history = 0): it uses a secret. No page text, names, payloads or signatures in logs or executor_runs.
+1. Stop with {accepted: 0, rejected: 0, status: "disabled"} unless $env.image_gateway_enabled == "true". Change nothing.
+2. moderation_model: the active moderation-image record with is_default true whose model_settings has judge_model; snapshot {id, slug, version, model_settings, prompt_template, output_schema}. None → stop with MODERATION_RECORD_MISSING and change nothing.
+3. For each job: set attempt = (attempt or 0) + 1; if attempt > max_attempts → status "error_terminal" and skip it. Add an executor_runs row (executor_name "gateway_dispatch", job_type, status "queued", image_jobs_id, started_at now). Call gateway/build_image_job inside try_catch: on error → job "error_terminal", executor_runs status "error", executor_result {code, message} from the error; skip it. Otherwise add the job to the batch.
+4. If no jobs are left, return without calling the gateway.
+5. batch_id = "story-" ~ instant_stories_id ~ "-" ~ now (epoch ms). Body {batch_id, instant_stories_id, jobs, moderation_model}.
+6. Sign and send exactly like gateway/tts (one lambda builds body + timestamp + signature with $env.xano_to_gateway_hmac; params = the raw body string): POST $env.image_gateway_url ~ "/v1/batches", timeout 30, inside try_catch.
+7. On 202: each accepted job (including duplicate true) → status "dispatched", gateway_batch_id = batch_id, locked_until = now + $env.image_gateway_lease_seconds. Each rejected job → status "error_terminal", its executor_runs status "error", executor_result {code, message}.
+8. On 400: every sent job → "error_terminal" (the payload is wrong; retrying won't fix it), executor_runs error with the response code and message.
+9. On 401, 503 (KILL_SWITCH), any other status, or a network error/timeout: every sent job → "error_retry", retry_at = now + $env.image_retry_base_backoff_seconds, executor_runs error. Never leave a job "processing".
+10. Return {accepted: count, rejected: count, status: the HTTP status, or 0 on network error}.
+Add tests with mocks: disabled → nothing changes; 202 with one accepted and one rejected; 503 → error_retry; 400 → error_terminal.
 ```
 
 ## A6: route jobs to the gateway (orchestrator, tick, reaper)
