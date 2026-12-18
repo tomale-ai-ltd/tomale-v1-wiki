@@ -11,12 +11,15 @@ Written by Claude because Xano AI was unavailable (Google AI Studio spend cap). 
 | A6 | `ai_pipeline_orchestrator_story_images.xs` | replaces `ai pipeline/orchestrator_story_images` | published 18/12 |
 | A6 | `ai_pipeline_image_worker_tick.xs` | replaces `ai pipeline/image_worker_tick` | published 18/12 |
 | A7 | `webhooks_image_jobs_result_POST.xs` | new endpoint `POST /image_jobs/result` (webhooks) | published 18/12 |
-| A9 | `media_sign_keys.xs` | new function `media/sign_keys` | draft |
-| A9 | `api_app_instant_stories_id_GET.xs` | replaces `GET /instant_stories/{id}` | draft |
-| A9 | `api_app_instant_stories_GET.xs` | replaces `GET /instant_stories` | draft |
-| A9 | `api_app_instant_stories_id_PATCH.xs` | replaces `PATCH /instant_stories/{id}` | draft |
-| A9 | `function_docgen_papermill_generate_pdf_cover.xs` | replaces `docgen/papermill_generate_pdf_cover` | draft |
-| A9 | `function_docgen_papermill_generate_pdf_inner.xs` | replaces `docgen/papermill_generate_pdf_inner` | draft |
+| A9 | `media_sign_keys.xs` | new function `media/sign_keys` | published 18/12 |
+| A9 | `api_app_instant_stories_id_GET.xs` | replaces `GET /instant_stories/{id}` | published 18/12 |
+| A9 | `api_app_instant_stories_GET.xs` | replaces `GET /instant_stories` | published 18/12 |
+| A9 | `api_app_instant_stories_id_PATCH.xs` | replaces `PATCH /instant_stories/{id}` | published 18/12 |
+| A9 | `function_docgen_papermill_generate_pdf_cover.xs` | replaces `docgen/papermill_generate_pdf_cover` | published 18/12 |
+| A9 | `function_docgen_papermill_generate_pdf_inner.xs` | replaces `docgen/papermill_generate_pdf_inner` | published 18/12 |
+
+| A10 | `test_dispatch_story_to_gateway.xs` | new function `test/dispatch_story_to_gateway` | draft |
+| A10 | (one line, from chat) | `ai pipeline/image_worker_tick`: gateway jobs stay on the gateway | draft |
 
 A4 (`gateway/build_image_job`), A5 (`gateway/dispatch_image_jobs`) and the A8 one-line edits were pasted from chat.
 

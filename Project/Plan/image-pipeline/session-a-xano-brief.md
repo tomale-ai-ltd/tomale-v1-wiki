@@ -136,11 +136,9 @@ Also (Kyle 18/12, option A): `story_completion_check` requires a cover (`cover_i
 ## A9: signed reads
 Drafted by Claude 18/12: see `xano-drafts/README.md` for the files, the audit (what changed and what deliberately didn't) and the order. New `media/sign_keys` (chunks of 50, never throws, returns `{key: url}`); `GET /instant_stories/{id}`, `GET /instant_stories`, `PATCH /instant_stories/{id}` and the two Papermill PDF functions use the signed URL when the record has an S3 key, otherwise the Xano URL. Response shapes are unchanged. Character pictures unchanged until IP-18.
 
-## A10: test dispatch (for shadow testing before Session B)
-```
-Create function test/dispatch_story_to_gateway. Input int instant_stories_id. For that story only, regardless of image_gateway_enabled and the default records: create fresh cover-image and page-image jobs (attempt 0) and call gateway/dispatch_image_jobs with them, using the gateway records by slug. Don't touch the story's existing images or jobs. Request history off.
-```
-Used to run real stories through the gateway before anything is switched on (IP-11 shadow mode).
+## A10: test dispatch
+Drafted by Claude 18/12 (`xano-drafts/test_dispatch_story_to_gateway.xs`). Needs `image_gateway_enabled` "true": that alone sends nothing for normal stories, because `gateway/route_active` also needs the gateway page record to be the default (A13). The function creates fresh, already-claimed cover and page jobs for one story, marked with `gateway_batch_id` "test-{story id}", and dispatches them; the story's existing images and jobs are untouched (the app shows the S3 image once a page has one).
+Plus a one-line tick change: page and cover jobs that have a `gateway_batch_id` stay on the gateway while the switch is on, so their retries never fall back to OpenAI. With the switch off they fall back to OpenAI (rollback).
 
 ## A11: Postman folder 10 (gateway; folder 9 is make-a-story 011)
 In `_tests`, new folder 10, with collection variables for the HMAC secret (set by Kyle, not committed) and a pre-request script that signs each callback body (CryptoJS HmacSHA256 over `timestamp + "." + body`):

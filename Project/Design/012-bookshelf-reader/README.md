@@ -13,7 +13,6 @@ Drawn 08/12 on the Claude Design canvas "Tomale Bookshelf and reader screens (01
 | 1203 No-sensor fallback | `Pour1203fallback.dc.html` | `stage="fallback"` (card, sentence and one tap) |
 | 1204 Reader cover | `ReaderCover.dc.html` | `resume` ("From page 4") |
 | 1205 Single page, with 1207 controls | `PageSingle.dc.html` | `controls` · `readToMe`: off, playing, pending · `sounds` (phonics highlight, to decide) · `readAlong` (sentence highlight, follow-on idea) |
-| 1206 Book spread | `PageSpread.dc.html` | `controls` (read to me and turn pages on) |
 | 1208 Finished (celebration splash over the last page) | `TheEnd.dc.html` | none |
 
 Notes:
