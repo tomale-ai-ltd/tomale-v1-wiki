@@ -3,9 +3,9 @@ type: living-doc
 title: v2-backlog
 project: tomale-rn-v1
 status: current
-version: 1.1
+version: 1.2
 date: 2026-10-29
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 related:
   - "[[v1-feature-map]]"
@@ -32,6 +32,7 @@ Grouped by feature id from [[v1-feature-map]]. **Why later** gives the reason or
 | Vector search over large libraries | F-story-chatbot | Context injected by Xano is enough for V1 | [[PRD-Chatbot-Story-Conversations]] |
 | Public Library and story sharing, ratings | F-bookshelf | [[drop-library-and-pdf-download-from-v1]], [[remove-instant-story-reviews-endpoint]] | [[v1-feature-map]] |
 | Join tables for per-child story visibility | F-bookshelf | Single `user_profiles_id` per story; revisit with sharing | [[roadmap]] §5 (CTO #29) |
+| "Give me ideas": the user types a short prompt (e.g. "Matt loves cars"), presses a button and gets several personalised story ideas to pick from or edit | F-story-chatbot, F-story-create | Not specified for V1. The prompt goes through text moderation first. The ideas could use the child's profile and characters, and the phonics stage | Kyle 11/12 |
 
 ## Rewards
 | Item | Feature | Why later | Source |
@@ -41,10 +42,12 @@ Grouped by feature id from [[v1-feature-map]]. **Why later** gives the reason or
 ## Reader
 | Item | Feature | Why later | Source |
 |---|---|---|---|
-| Word-level highlighting synced to narration | F-bookshelf | — | [[PRD-E-Reader]] |
+| Read-along: sentence highlighting with narration per sentence | F-bookshelf | Chirp 3 HD has no word timings; follow-on slice | [[PRD-E-Reader]] |
 | Downloads, PDFs, offline audio | F-bookshelf | [[drop-library-and-pdf-download-from-v1]] | [[PRD-E-Reader]] |
 | Custom fonts and advanced accessibility options | F-bookshelf | — | [[PRD-E-Reader]] |
-| Server-side reading progress and stats (`reading_logs`) | F-bookshelf | Device storage is enough for V1 | [[PRD-E-Reader]] |
+| Per-profile story favourites | F-bookshelf | Favourites are household-wide at launch | [[add-search-filters-and-household-favourites-to-the-bookshelf]] |
+| Narration voices for countries other than GB | F-bookshelf | Needs the gateway's en-GB-only voice allowlist widened at the international release; the usage row should then record the voice used | [[write-stories-in-the-english-of-the-account-country]] |
+| Accent-aware phonics (regional vowels, other countries' schemes) | F-phonics | A research question | [[highlight-phonics-sounds-in-the-reader-from-a-tagging-call]] |
 | Toniebox / external devices | F-bookshelf | — | [[PRD-E-Reader]] |
 
 ## Characters
@@ -55,6 +58,7 @@ Grouped by feature id from [[v1-feature-map]]. **Why later** gives the reason or
 | AI-assisted editing of an existing character | F-character-chatbot | — | [[PRD-Chatbot-Create-Character]] |
 | Multi-character relationships (family trees) | F-character-chatbot | — | [[PRD-Chatbot-Create-Character]] |
 | Voice input for character creation (502), if cut from M6a | F-character-chatbot | First to cut if the date is at risk | [[roadmap]] |
+| Selfie-based reference images: a parent uploads a photo and the character's reference image is generated from it | F-characters, F-character-chatbot | A photo of a child is personal data that V1 avoids on purpose (same reason as "Photos as avatars"). It needs a DPIA, parental consent, a rule that the photo is deleted once the reference is made, a check that the image provider's terms and EU processing allow photos of children, and moderation of the uploaded photo. Builds on the image pipeline's character references | Kyle 11/12 |
 
 ## Profiles and oversight
 | Item | Feature | Why later | Source |

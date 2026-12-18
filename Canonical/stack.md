@@ -3,9 +3,9 @@ type: living-doc
 title: stack
 project: tomale-rn-v1
 status: current
-version: 1.5
+version: 1.6
 date: 2026-10-24
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 related:
   - "[[backend-xano]]"
@@ -37,9 +37,9 @@ One row per layer: what's used, what for, where its rules live, and its status o
 | Observability | Sentry (`@sentry/react-native` ~8.28 since SDK 58; a test event is still to be verified in PR D); Xano request history, `executor_runs` | Crashes and errors | [[observability]] | App done (004); backend reporting to build |
 | Build and release | EAS (development, preview, production profiles), OTA via `expo-updates` | Builds, store submission, OTA | [[adopt-modified-semver-versioning]] | `eas.json` points at the old API group (`api:T6T6tF5a`): fix in M1 |
 | CI | GitHub Actions `test` job on PRs to `main` (required check): Gitleaks 8.30.1, Semgrep 1.182.1 (ERROR), `pnpm audit` (high), lint, typecheck, test | Quality gate | CTO plan §1 | In use (PR #15, 01/11) |
-| Package manager | pnpm 10.34.7, 7-day release age; Node 22.23.4 (`.nvmrc`, `eas.json`; SDK 58 needs ≥ 22.13) | Supply-chain safety | [[promote-pnpm-migration-ahead-of-slice-100]] | In use (pnpm 30/10, Node 22 01/11) |
-| Dependency updates | Renovate (Mend, free): monthly grouped PRs, 7-day age, security fixes immediately, Expo SDK group only by dashboard approval, no auto-merge | Keep dependencies current | CTO §5.4 | In use (01/11) |
-| Tests | jest-expo (app); Postman `_tests` (backend) | Regression | [[test-suite]] | Postman 394/394 (03/12); Jest 40 suites (04/12) |
+| Package manager | pnpm 10.34.9, 7-day release age; Node 22.23.5 (`.nvmrc`, `eas.json`; SDK 58 needs ≥ 22.13) | Supply-chain safety | [[promote-pnpm-migration-ahead-of-slice-100]] | In use (pnpm 30/10, Node 22 01/11) |
+| Dependency updates | Renovate (Mend, free): monthly grouped PRs, 7-day age, security fixes immediately, Expo SDK group only by dashboard approval, no auto-merge; Expo-managed packages (Expo SDK group) only through `npx expo install --fix`; Node majors disabled; `eas.json` Node pins follow `.nvmrc`; no `.pnpmfile.cjs` (a `package.json` override instead), so Renovate lockfiles pass CI | Keep dependencies current | CTO §5.4 | In use (01/11) |
+| Tests | jest-expo (app); Postman `_tests` (backend) | Regression | [[test-suite]] | Postman 394/394 (03/12); Jest 41 suites, 226 tests (04/12) |
 | Dev tools | Cursor (frontend agents), Claude (co-founder/review), GitHub (`tomale-ai-ltd`), Obsidian vault | Build and knowledge | [[operating-model]] | In use |
 
 ## Environments

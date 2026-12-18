@@ -5,9 +5,9 @@ aliases:
   - Image Pipeline Future State
 project: tomale-rn-v1
 status: draft
-version: 0.1
+version: 0.2
 date: 2026-11-24
-last_verified: 2026-11-24
+last_verified: 2026-12-18
 owner: vault
 related:
   - "[[image-generation-flow]]"
@@ -34,7 +34,6 @@ flowchart LR
   EXE --> XFS[("Xano public file storage")]
   EXE --> CHK["story_completion_check"]
   App -->|public image URLs| XFS
-  TTS["Xano create_tts_audio<br/>gpt-4o-mini-tts (ends 06/01/2027)"] -->|service-account key| GCS[("GCS bucket: audio")]
 ```
 
 **Limits:**
@@ -60,6 +59,8 @@ flowchart LR
     HOOK["webhooks: image_jobs callback (HMAC, idempotent)"]
     CHK["story_completion_check"]
     DM[("data_models: gateway records + OpenAI fallback record")]
+    PA["page-audio job"]
+    UP["Print PDFs and parent uploads"]
   end
   subgraph GCP["Google Cloud (credits)"]
     GW["Cloud Run gateway (europe-west2)"]
@@ -99,7 +100,13 @@ flowchart LR
   SIG -.-> CF
   CF --> S3
   S3 --> CW
+  PA -->|"/v1/tts (Chirp 3 HD, eu)"| GW
+  GW -->|"MP3 → audio/"| S3
+  UP -.->|get presigned upload link| SIG
+  UP -->|presigned upload link| S3
 ```
+
+Narration runs `Xano page-audio job → gateway /v1/tts (Chirp 3 HD, eu) → S3 audio/ → signed link`. Print PDFs and parent uploads are written to S3 through presigned upload links from the Lambda signer ([[store-all-user-files-privately-with-signed-links]]).
 
 The app still reads image URLs from Xano. Xano asks the signer for a story's URLs in one call, so it never holds the CloudFront private key.
 

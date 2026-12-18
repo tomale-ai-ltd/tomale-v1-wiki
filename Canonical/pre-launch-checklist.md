@@ -3,9 +3,9 @@ type: living-doc
 title: pre-launch-checklist
 project: tomale-rn-v1
 status: current
-version: 1.5
+version: 1.6
 date: 2026-10-28
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 related:
   - "[[roadmap]]"
@@ -25,7 +25,7 @@ Everything that must be true before the public release, in one place. Items were
 - [x] **Parental PIN gate** on `auth/select_profile` (done 12/11, Postman folder 6; [[parental-gate-on-profile-switch]], [[m3-profiles-pin-backend-prep-brief]]).
 - [x] **`user_profiles.is_child` required** (done 12/11 after checking no rows were null).
 - [x] **`GET /instant_stories/{id}`** no longer returns the account owner's email and name (users addon removed 12/11), and no longer fails on a story with no characters.
-- [ ] **Slice 300: give `GET /instant_stories/{id}` an explicit output list.** It returns the whole story record (`db.get` with no output). For a child profile, leave out `blocked_reason`, `approved_by_profile_id`, `approved_at` and `approval_rejected_at` (parent-only approval fields since M3 B5). The app doesn't show them; the server should still not send them ([[security-model]]; PU-2026-11-13-01).
+- [x] **Slice 300: give `GET /instant_stories/{id}` an explicit output list** (done 10/12, 012 R5). Before that it returned the whole story record (`db.get` with no output). For a child profile, leave out `blocked_reason`, `approved_by_profile_id`, `approved_at` and `approval_rejected_at` (parent-only approval fields since M3 B5). The app doesn't show them; the server should still not send them ([[security-model]]; PU-2026-11-13-01).
 - [x] **`POST /characters/{id}/model` deleted** (12/11): it could queue unlimited image jobs; create runs the model.
 - [x] **`auth/reset_password` deleted** (12/11): public, never checked the emailed code, returned the user record. Forgotten password = email link login.
 - [ ] **Restored session and the PIN:** a refresh returns a token for the last active profile, which may be the parent; the app must show the picker and require the PIN before using it. Server-side enforcement would need refresh to downgrade the token (not in V1; revisit before launch).
@@ -33,7 +33,7 @@ Everything that must be true before the public release, in one place. Items were
 - [ ] **Account closing and deletion** (App Store guideline 5.1.1(v)): close, reopen within 30 days, then the daily purge job deletes the account and its content; orders and payments kept 6 years; soft-deleted items purged after 30 days ([[account-closing-micro-prd]], [[retain-account-data-30-days-after-closing]]).
 - [ ] **Endpoint inventory** against [[security-model]] §3; remove the legacy functions (`mixam_*`, `make_com_*`, `mixpanel_import_event`).
 - [ ] **CORS** settings reviewed for both groups.
-- [ ] **Signed URLs for user images:** decide before launch or immediately after; all images are public URLs today ([[migrate-image-storage-to-aws-s3-signed-urls]]; CTO §2.9).
+- [ ] **All user files are public URLs until the cut-over and M9:** pictures, narration, print PDFs and parent uploads must all be served by signed links before launch ([[store-all-user-files-privately-with-signed-links]], [[migrate-image-storage-to-aws-s3-signed-urls]]; CTO §2.9).
 - [ ] **MFA** on GitHub, Stripe, Resend, AWS and OpenAI (Xano done) (CTO #13).
 - [ ] **Xano quick settings:** Swagger/API docs set to private for both groups; Sensitive Data flags on credential and PII fields; unused Metadata API tokens removed (keep the read-only `cursor-read` token).
 - [ ] **Response trimming:** `products` responses expose internal config (Stripe price and product ids, HPBC SKUs, Papermill template ids); return only what the app shows.
@@ -51,7 +51,9 @@ Everything that must be true before the public release, in one place. Items were
 - [ ] **Delete `POST /conversations/{id}/message`** (approved by Kyle 04/12): it appends any text to a story's chat log as the user, unmoderated, while the log is meant to be written only by `story/log_event`; the app never calls it. Then `pnpm update:openapi` drops it from the app client.
 - [ ] **`POST /conversations`: explicit inputs** instead of the `dblink` input ([[replace-dblink-inputs-with-explicit-allowlists]]).
 - [ ] **page_text failures return a real error:** a setup failure is HTTP 200 `{status: "failed", error_type: "precondition_failed"}` from `debug.stop` today ([[story-creation-flow]] known gaps).
-- [ ] **Remove the TTS prototype and its key:** delete `ai_pipeline/create_tts_audio` (unused) and Xano env `google_serviceAccountKey`, and revoke that key in Google Cloud ([[use-no-service-account-keys-on-gcp]]).
+- [x] **Remove the TTS prototype and its key:** done 10/12 (`create_tts_audio` deleted; key on `tomale-xano-file-upload` deleted, account disabled, its roles removed; env `google_serviceAccountKey` deleted; Kyle confirmed 16:33) ([[use-no-service-account-keys-on-gcp]]).
+- [ ] **Xano clean-up batch** (after the `gpt-6-luna` switch): delete `docgen/executor_pdf_cover` and `docgen/executor_pdf_inner` (unused copies of the cover-image executor; `pdf_inner` even builds a cover prompt), plus `print_on_demand/mixam_get_token` and `print_on_demand/mixam_create_order` if nothing uses them (printing is HP Brand Centre / Pureprint). Check Xano's "used by" for each before deleting.
+- [ ] **`token_usage` completeness** (Kyle 08/12, from his export of 08/12 18:13): (a) `estimated_cost_usd` is 0 on every text row except the image prompt compilers (story_text, story_ideas, story_suggest, story_surprise and content_moderation record tokens but no cost): compute it from the record's `model_settings.pricing.text` (now on all `gpt-6-luna` records); (b) `completed_at` is blank on rows written by the endpoints and `generate_story_page_text` (they set `""`): set it to `now` on success; (c) `ai_pipeline/generate_story_model` and `ai_pipeline/generate_character_model` don't write `token_usage` at all: add logging like `generate_story_page_text` (chat usage keys `prompt_tokens` / `completion_tokens`).
 - [ ] **Revoke the `tomale-eval` OpenAI key** used for the IP-07 bake-off (or keep it only for the eval harness with a spend limit, recorded).
 - [ ] **Text models on `gpt-6-luna`** with strict structured outputs on every call, including the two image prompt compilers ([[move-all-text-model-records-to-gpt-6-luna-together]]).
 - [ ] Image pipeline gate G2 passed and the cut-over done ([[PRD-Image-Pipeline]] §6), or the OpenAI record confirmed as default with a dated plan.
@@ -95,7 +97,7 @@ Everything that must be true before the public release, in one place. Items were
 
 ## 4a. App build and release hygiene (added 04/11)
 
-- [ ] Remove the stray `?user_id=` param from `GET /instant_stories` in `hooks/useBookshelf.ts` (Xano ignores it; it leaks the account id into URLs and breadcrumbs). Do it in Slice 300.
+- [ ] Remove the stray `?user_id=` param from `GET /instant_stories` in `hooks/useBookshelf.ts` (Xano ignores it; it leaks the account id into URLs and breadcrumbs). Do it in Slice 300: it closes when 012 merges (the hook is replaced).
 - [ ] Sentry source maps: remove `SENTRY_DISABLE_AUTO_UPLOAD` / `SENTRY_SKIP_AUTO_UPLOAD` in the EAS environments for production builds and confirm a readable stack trace in Sentry.
 - [ ] Delete the five old EAS updates on the `production` branch (runtime `1.0.0`, ~Nov 2025 test updates). Harmless since the runtime version moved to `fingerprint`, but clutter.
 - [ ] Remove the "OTA UPDATE APPLIED" test marker from the Home screen (goes with the real Home screen).
@@ -111,6 +113,9 @@ Everything that must be true before the public release, in one place. Items were
 - [ ] Privacy policy and terms published; privacy nutrition labels (and Google Data safety) completed.
 - [ ] Age rating and category decided (children are users; parents hold the account and pay).
 - [ ] In-app purchase products configured, if subscriptions are in the launch ([[roadmap]] §3).
+- [ ] App Store Connect: Paid Apps Agreement accepted (done), banking and tax forms complete (in-app purchase does not work without them). **Blocker (14/12):** the current business account's IBAN routes through a clearing bank, so Apple rejects it ("The IBAN number does not match the account number"); no reply to the support ticket in over a month. Kyle is opening a Starling Business account for Tomale.ai Ltd for app store income; check the IBAN's last 14 digits match its sort code and account number before entering it. (Owner Kyle; start week of 14/12, because Apple slows down over the holidays and M8 needs it in January.)
+- [ ] Google Play Console: payments profile set up and linked. (Owner Kyle; start week of 14/12.)
+- [ ] RevenueCat project created (plan `creator`), ready for the M8 products. (Owner Kyle; start week of 14/12.)
 - [ ] Checkout copy states that personalised orders can't be cancelled once in production, and the pre-payment preview is in place ([[disallow-cancelling-personalised-orders-once-in-production]], [[use-e-reader-preview-before-order-payment]]).
 - [ ] Screenshots, description, support URL; reviewer test account with sample stories.
 - [ ] TestFlight round passed; final `_tests` regression on prod.
@@ -118,11 +123,11 @@ Everything that must be true before the public release, in one place. Items were
 ## 6. Legal and compliance (research, then act)
 
 - [ ] **Legal pages** published 19/11/2026 (Terms, Content Guidelines, Privacy Notice, Cookie Policy, EULA; [[Project/Legal/README|Legal README]]); still to do: a UK solicitor's review. The Terms date (2026-11-19) is `terms_version` in sign-up (010b, B2). Book Club is in the published Terms; revisit §7 if App Review refuses a subscription that includes a printed book.
-- [ ] **Privacy Notice** brought in line with the terms: no AI training on user content; usage information only in a form that doesn't identify anyone; account data deleted 30 days after closing; order and payment records kept as tax law requires. Written so a parent, and a child where relevant, can follow it.
+- [ ] **Privacy Notice** brought in line with the terms: no AI training on user content; usage information only in a form that doesn't identify anyone; account data deleted 30 days after closing; order and payment records kept as tax law requires; reading progress and an estimated reading time per child profile (for Tomale's product metrics, not shown in the app, deleted with the account). Written so a parent, and a child where relevant, can follow it.
 - [ ] **Content Guidelines** page (`https://www.tomale.ai/content-guidelines`): a public summary of the Xano content policy, not the policy prompts.
 - [ ] **Electronic Commerce Regulations 2002:** confirm the hosting defence applies (stories and pictures held for a household) and what "acting expeditiously" on a report means for us; the reporting route is support email (terms §6). No US DMCA agent needed while Tomale is UK-only.
 - [ ] **Online Safety Act 2023:** a short written assessment of whether Tomale is a user-to-user service (content shared only within one household; shared characters across profiles; `instant_stories.is_public` exists but is unused). If in scope: Ofcom's illegal-content and children's risk assessments. Reassess before any public or cross-household sharing.
-- [ ] **UK GDPR and the ICO Children's Code:** ICO registration and data protection fee; a DPIA covering children's data, AI processing and moderation; a review against the Code's 15 standards (high-privacy defaults, no profiling, data minimisation, parental controls, plain-language information); data processing agreements with Xano, OpenAI and other AI providers, Resend, Sentry, Stripe, HPBC/Pureprint, Papermill and Squarespace; international transfer safeguards for US providers; a retention schedule (including the 30-day delete after closing, which needs a backend job).
+- [ ] **UK GDPR and the ICO Children's Code:** ICO registration and data protection fee; a DPIA covering children's data (including reading progress and estimated reading time per child profile), AI processing and moderation; a review against the Code's 15 standards (high-privacy defaults, no profiling, data minimisation, parental controls, plain-language information); data processing agreements with Xano, OpenAI and other AI providers, Resend, Sentry, Stripe, HPBC/Pureprint, Papermill and Squarespace; international transfer safeguards for US providers; a retention schedule (including the 30-day delete after closing, which needs a backend job).
 - [ ] **Consumer law:** pre-contract information for subscriptions and print orders (Consumer Contracts Regulations 2013); the personalised-goods exemption wording; check whether the subscription-contract rules in the Digital Markets, Competition and Consumers Act 2024 are in force by launch and what they require (reminders, easy exit).
 - [ ] **Advertising and in-app purchases to children:** the CAP Code and the CMA's principles for online and app-based games: no direct exhortation to children to buy or to ask a parent to buy. Check every child-profile screen, especially the "limit reached" message ([[PRD-Subscription-Entitlement-System]]), upgrade prompts, Store entry points and any marketing.
 - [ ] **Product safety for printed books:** UK General Product Safety Regulations 2005 (who is the "producer", us or HPBC/Pureprint; traceability on the book or packing slip). Delivery to Northern Ireland brings in the EU GPSR's seller and labelling rules: confirm with HPBC, or decide on Great Britain only.

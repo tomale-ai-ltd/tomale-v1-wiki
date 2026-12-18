@@ -94,14 +94,14 @@
   "order": 8,
   "id": "M5",
   "milestone": "Bookshelf and e-reader (012)",
-  "est_min": 3,
-  "est_max": 5,
+  "est_min": 7,
+  "est_max": 8,
   "status": "in progress",
   "progress": 0.32,
-  "actual_days": 3.0,
+  "actual_days": 3.5,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Backend R0–R13 published 09–10/12; R11 tagging rewritten 13/12; phonics scope settled 14/12 (tap to hear a word, sounding out V2; R14 drafted); spec and remaining backend wait until 004/005 ship; estimate 7–8 days proposed (PU-2026-12-10-06)"
+  "note": "Backend R0–R13 published 09–10/12; tap to hear a word added (R14), so the estimate is 7–8 days; 012 prep in the app repo (PR #46); specify next, remaining backend after the image gateway ships"
  },
  {
   "order": 9,
@@ -201,11 +201,11 @@
   "est_min": 9,
   "est_max": 9,
   "status": "in progress",
-  "progress": 0.64,
-  "actual_days": 9.2,
+  "progress": 0.68,
+  "actual_days": 9.7,
   "finished": null,
   "estimate_assumed": false,
-  "note": "G1 conditional pass 02/12; early slice live 04/12; gateway 004 live in dev and prod 13/12; 005 live in dev, first clean golden book 17/12 (13/13 images in 79 s, about $1.31); credential refresh (PR #35) and required image format (PR #36) wait for merge; next re-run the smoke, red-team run, prod promote, then Xano Session A including the cut-over (about 18–22/12); character pictures (IP-18) pre-launch"
+  "note": "Gateway 004 live in dev and prod, 005 live in dev (first clean golden book 17/12); Xano Session A: A0–A8 built 18/12, next A9 signed reads, test dispatch, Postman folder 10, end to end and the switch-on (about 22/12); G2 launch gate by about 13/01; character pictures (IP-18) pre-launch"
  },
  {
   "order": 17,

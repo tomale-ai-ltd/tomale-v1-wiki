@@ -190,5 +190,11 @@
   "delivered": 0.0,
   "milestones": "MI",
   "headline": "The worker's callback crash is found and its fix is ready to merge"
+ },
+ {
+  "date": "2026-12-18",
+  "delivered": 0.4,
+  "milestones": "MI, M5",
+  "headline": "Xano can now send whole books to the new image pipeline and hear back, ready for its first test"
  }
 ]

@@ -288,5 +288,15 @@
   "date": "2026-12-17",
   "milestone": "MI",
   "what": "Gateway 005 worker callback crash traced to a pricing file missing from the image and fixed on PR #34 (not merged)"
+ },
+ {
+  "date": "2026-12-18",
+  "milestone": "MI",
+  "what": "Xano Session A steps A0 to A8 built (gateway dispatch, callback webhook, routing, cover check), A9 signed reads drafted, and dev callbacks pointed at Xano (gateway PR #37)"
+ },
+ {
+  "date": "2026-12-18",
+  "milestone": "M5",
+  "what": "012 prep copied into the app repo and constitution 1.7.1 widens STORY_NOT_READY to reading progress and favourites (PR #46)"
  }
 ]

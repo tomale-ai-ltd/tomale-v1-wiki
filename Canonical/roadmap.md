@@ -3,9 +3,9 @@ type: living-doc
 title: roadmap
 project: tomale-rn-v1
 status: current
-version: 1.9
+version: "1.10"
 date: 2026-10-28
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 supersedes:
   - "[[2-build-plan]]"
@@ -71,11 +71,15 @@ Dependency order follows the original build plan: foundations → characters →
 ### M4. Story creation, Slice 200 / speckit 011 (7–10 days)
 **Done 04/12** (PR #41, `c98296e`) ([[011-story-creation-micro-prd]], [[PRD-Chatbot-Story-Conversations]]). The "limit reached" error is the simple monthly cap in Xano until M8.
 
-### M5. Bookshelf and e-reader, Slice 300 / speckit 012 (3–5 days)
+### M5. Bookshelf and e-reader, Slice 300 / speckit 012 (7–8 days)
+**Status:** backend R0–R13 published 09–10/12; app spec next. The estimate is 5–6 days plus tap to hear a highlighted word in phonics stories (Kyle 14/12, R14); sounding out sound by sound is V2. 012's spec and remaining backend wait until the 004 image gateway work has shipped (Kyle 14/12).
 - Prep (after the 011 repo-sync batch): 012 micro-PRD and backend prep list from [[PRD-E-Reader]]; the story detail gets the "Sounds in this story" section from the 011 cover (1106); read-to-me narration comes from the page-audio job executor calling the gateway's `/v1/tts`, not `create_tts_audio`.
-- 301 bookshelf, 302 e-reader (cover, pager, read-to-me). 303 reading progress only if it needs no major backend change ([[drop-library-and-pdf-download-from-v1]]).
+- 301 bookshelf, 302 e-reader (cover, pager, read-to-me). 303 reading progress on the server per profile (Kyle 08/12, [[store-reading-progress-on-the-server-per-profile]]) ([[drop-library-and-pdf-download-from-v1]]).
+- Also in the slice: show the sounds, Bookshelf search and favourites, and the account country row on sign-up.
 - Child locked state for stories awaiting approval.
-- Home dashboard ([[PRD-Home-Dashboard]]) once Bookshelf and Characters exist (estimate when specified).
+
+### M5h. Home dashboard (estimate when specified)
+- Home dashboard ([[PRD-Home-Dashboard]]) once Bookshelf and Characters exist (Kyle 08/12: out of 012 while the PRD is a stub).
 
 ### M6. Store, Slice 400 / speckit 013 (4–6 days)
 - 401 index, 402 checkout with the e-reader preview ([[use-e-reader-preview-before-order-payment]]) and the in-app browser return ([[return-from-stripe-checkout-via-in-app-browser-sheet]]), 403 order history and tracking, 404 failure/retry and cancel within the 30-minute window.
@@ -103,11 +107,12 @@ Dependency order follows the original build plan: foundations → characters →
 - Dev/prod Xano branches with suffixed env vars, and a dev → prod promotion run once end to end (**CTO #10, #11, #12**; [[use-xano-branches-for-dev-and-prod]]).
 - Backend error reporting to Sentry and email alerting (**CTO #15** as elevated, **#17**; [[elevate-backend-observability-to-launch-requirement]]).
 - Everything on [[pre-launch-checklist]]: rate limiting (CTO §4.1; AI story calls are limited to 20 an hour per account since 011, and magic links to one a minute; auth, order and other generation endpoints remain), the hidden-fields sweep (CTO §4.6), request history off on auth endpoints, stray `422` messages, Stripe live keys, HPBC live SKU, MFA on all services (**CTO #13**, remainder).
-- Signed URLs for user images (CTO §2.9, [[migrate-image-storage-to-aws-s3-signed-urls]]): decide whether this happens before launch or straight after (children's images are public URLs today).
+- User images (CTO §2.9, [[migrate-image-storage-to-aws-s3-signed-urls]]): signed from the MI cut-over; older images are not migrated. Chosen test-account stories are regenerated through the gateway instead.
 
 ### MI. Image pipeline on GCP + AWS credits (runs in parallel; about 28 days of effort, about 9 of them Kyle's)
 - Session 0 done 24/11: image models on `gpt-image-2.6-flare` ([[image-pipeline-session-0-brief]]).
-- Gates: G0 child-image policy passed 26/11; G1 model bake-off passed conditionally 02/12 with `gemini-flash-eu-styled` (styled portrait per art style; stray-text and extra-limb check → IP-09; Pastel chalk prompt → IP-11; IP-07 done); G2 live (Session B, by 13/01). Xano Session A about 15–17/12.
+- Gates: G0 child-image policy passed 26/11; G1 model bake-off passed conditionally 02/12 with `gemini-flash-eu-styled` (styled portrait per art style; stray-text and extra-limb check → IP-09; Pastel chalk prompt → IP-11; IP-07 done); G2 (load, chaos, security review, printed proof, rollback drill) remains the launch gate, run on the live setup by about 13/01. Xano Session A (about 18–22/12) includes the cut-over; there is no Session B ([[merge-session-a-and-cut-over-and-drop-the-image-migration]]).
+- Character pictures move to the gateway before launch, after Session A, with a light G3 check ([[move-character-pictures-to-the-gateway-before-launch]]).
 - **Early slice (speckit 003) live in dev and prod 04/12:** Terraform bootstrap and dev/prod stacks, Cloud Run gateway with `GET /v1/health` and HMAC-signed `POST /v1/tts` (Google Chirp 3 HD, `eu`), merge-to-main dev deploys and a manual prod promote ([[read-stories-aloud-with-google-tts-through-the-gateway]]). It covers the TTS part of IP-03 and the first parts of IP-08 and IP-09. Next: IP-09 image routes and worker, then Session A.
 - Also replaces `gpt-4o-mini` (14/01/2027) with `gpt-6-luna` in Xano for every text record, with strict structured outputs, as soon as possible ([[move-all-text-model-records-to-gpt-6-luna-together]]), and `gpt-4o-mini-tts` (6/01/2027) with Google TTS through the gateway (nothing live used it) ([[IP-03-replace-text-and-voice-models]]).
 - The app contract doesn't change, so app milestones continue unchanged.

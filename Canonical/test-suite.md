@@ -3,9 +3,9 @@ type: living-doc
 title: test-suite
 project: tomale-rn-v1
 status: current
-version: 1.3
+version: 1.4
 date: 2026-10-28
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 related:
   - "[[backend-xano]]"
@@ -34,6 +34,13 @@ What is tested, how to run it, and what isn't covered yet. The backend is tested
 | **9. Make a story (011)** | 9A draft · 9B idea and AI help · 9C moderation · 9D make it · 9E `GET /story_allowance` (28 requests) | Make a story; `runStoryCreateTests`, 9C `runModerationTests` (at most twice in 30 days), 9D `runMakeTests`; `phonicsStageId` 10 |
 
 The request-by-request assertions live in the Postman collection (export in `Project/Research/Postman/`), which is their single home.
+
+### Model and moderation checks (direct OpenAI)
+
+Two collections in `Project/Research/Postman/` that call OpenAI directly, next to the `_tests` folders:
+
+- `_tests-gpt-6-luna-switch`: one call per text call site, shaped like Xano sends it (prompt, strict schema, reasoning effort); checks the model accepts it and the output matches the schema. Rerun before any text-model change.
+- `_tests-moderation-red-team`: 36 cases on moderation-text (3) and moderation-name (11): 9 must-block, 3 safeguarding disclosures, 5 must-pass, 3 judge (grief, illness, hospital: not blocked), 1 character copyright, 15 names (5 block, 9 pass incl. names from many cultures, 1 logged). **Rerun after any moderation model, prompt or reasoning change.** Collection variables `effort_text` / `effort_name` must match the live records.
 
 ### How it works
 
@@ -66,7 +73,7 @@ The request-by-request assertions live in the Postman collection (export in `Pro
 - 21st AI call in an hour → `RATE_LIMITED` (429).
 - Monthly cap on a non-test account (set `story_monthly_limit` to its current count, run, set it back) → `ENTITLEMENT_LIMIT_REACHED` with `resets_at`.
 - Phonics line in the story-text prompt (request history of `generate_story_page_text`).
-- After the `gpt-6-luna` switch: the per-record checks in [[IP-03-replace-text-and-voice-models]], then folders 2 and 9 and the four-line moderation check (cake 200, guns `CONTENT_REJECTED`, two disclosures `SAFEGUARDING_CONCERN`).
+- **Done 08/12** (5H-1 and 5I-1 now expect `stories_count` 0: a Draft link; counts are Done-only since 03/12). After the `gpt-6-luna` switch: the per-record checks in [[IP-03-replace-text-and-voice-models]], then folders 2 and 9 and the four-line moderation check (cake 200, guns `CONTENT_REJECTED`, two disclosures `SAFEGUARDING_CONCERN`).
 
 ### Known maintenance
 

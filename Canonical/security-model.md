@@ -3,9 +3,9 @@ type: living-doc
 title: security-model
 project: tomale-rn-v1
 status: current
-version: 2.2
+version: 2.3
 date: 2026-10-28
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 related:
   - "[[backend-xano]]"
@@ -33,6 +33,8 @@ How the Xano API is protected, and what every endpoint does about access. Rename
 11. **Story chats are a server-written record.** Only `story/log_event` writes `chat_messages`; every free-text idea is moderated at `POST /instant_stories/{id}/idea` and only changes through it. A safeguarding outcome is shown only to the creating profile as `{id, status, blocked_kind}` (parents get 404), keeps no `blocked_reason` on the story, sends an internal review email and never alerts the parent automatically. Three refusals in 30 days flag the account ([[log-story-chats-on-the-server-with-a-safeguarding-outcome]]).
 12. **Plan locks are enforced on the server.** The app hides themes and styles above `user.plan_level`, but page_text, `/idea`, `/ideas` and `/surprise` check `plan_level` themselves. The monthly cap (`ENTITLEMENT_LIMIT_REACHED`) and the AI rate limit (`RATE_LIMITED`, 429) are server-side.
 13. **The image gateway** (`tomale-image-gateway`, Cloud Run in `tomale-image-dev` / `tomale-image-prod`) is public through `invoker_iam_disabled = true` (Domain Restricted Sharing stays on; no `allUsers` binding) and authenticates every call except `GET /v1/health` with HMAC-SHA256 over `timestamp.body` (5-minute window, body size checked first, secret in Secret Manager, fails closed while missing). Workload Identity Federation for deploys; no service account keys anywhere. Story text is never logged (length and hash only). Prod deploys are a manual promote of the dev-tested digest, allowed only for `tomale-ai` from `main` (GitHub Team can't require reviewers) (ADR-010 in the gateway repo, [[use-no-service-account-keys-on-gcp]]).
+14. **User files are private.** They live in private S3 and are reached only through expiring CloudFront signed links (one hour; print PDFs several days, created at submission). No service holds AWS or GCP keys (the gateway uses STS, Xano uses presigned upload links) ([[store-all-user-files-privately-with-signed-links]]).
+15. **Reading data about a child is minimal.** Reading progress and reading time are kept per profile on the server, with no per-page timings, never shown in the app for now, named in the Privacy Notice and deleted by the account purge ([[store-reading-progress-on-the-server-per-profile]]).
 
 ## 2. Scope types
 
@@ -41,13 +43,13 @@ How the Xano API is protected, and what every endpoint does about access. Rename
 | Public (auth flow) | No token: sign-up, login, magic link, refresh, password reset, email verification |
 | Owner (`$auth.id`) | Signed in; only the caller's own records (household for profile endpoints) |
 | Owner + active profile | As Owner, and also filtered or checked by the active profile (child visibility) |
-| Reference | Signed in; shared catalogue data (themes, art styles, products, phonics) |
+| Reference | Signed in; shared catalogue data (themes, art styles, activities, facts, products, shipping options, phonics) |
 | Webhook | No user; the caller is verified in the stack |
 | Disabled | Exists but `external_access = false` |
 
 ## 3. Endpoint matrix
 
-Generated from the Xano mirror on every pipeline run: [[endpoint-matrix]] (as fresh as the last mirror pull). It shows method, path, auth, inferred scope, request history, hidden-fields-off counts, `dblink` inputs and endpoints that append to `chat_messages`. Endpoint-specific rules that the matrix can't show: PIN on any switch into a parent profile (5 tries, then locked; unlock by emailed link); a child gets only redacted `{id, title, approval_state, created_at}` cards for stories awaiting approval and 404 on the story; approve and reject are parent only; alerts are filtered by audience; deleting a profile moves its stories to the primary profile; orders need a Done story (`STORY_NOT_READY`) that isn't awaiting approval.
+Generated from the Xano mirror on every pipeline run: [[endpoint-matrix]] (as fresh as the last mirror pull). It shows method, path, auth, inferred scope, request history, hidden-fields-off counts, `dblink` inputs and endpoints that append to `chat_messages`. Endpoint-specific rules that the matrix can't show: PIN on any switch into a parent profile (5 tries, then locked; unlock by emailed link); a child gets only redacted `{id, title, approval_state, created_at}` cards for stories awaiting approval and 404 on the story; approve and reject are parent only; alerts are filtered by audience; deleting a profile moves its stories to the primary profile; orders need a Done story (`STORY_NOT_READY`) that isn't awaiting approval; deleting a finished story is parent-only, a child may delete only their own Draft, and safeguarding stories are never deleted through the app (refusals carry `payload.code`, `STORY_NOT_FOUND`, never a plain string; [[let-only-parents-delete-finished-stories]]); a story's favourite flag is household-wide, like characters'.
 
 ## 4. Tables
 

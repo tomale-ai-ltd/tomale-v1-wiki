@@ -3,9 +3,9 @@ type: prd
 title: PRD-Chatbot-Story-Conversations
 project: tomale-rn-v1
 status: current
-version: 3.0
+version: 3.1
 date: 2026-04-14
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 features:
   - F-story-chatbot
@@ -18,7 +18,7 @@ related:
 
 # 📘 PRD: Chatbot-Driven Story Creation
 
-> **Changes in 3.0 (04/12/2026, after 011 merged):** V1 is built (speckit 011, PR #41). This PRD keeps product intent only; endpoints and shapes are in `specs/011-story-creation/` and `api/openapi/xano.yaml` in the app repo, flow and moderation rules in [[story-creation-flow]], child-facing words in `specs/011-story-creation/copy.md` (which wins over spec wording). Changes against 2.1: the draft and its conversation are created when the chat opens (not when the idea is confirmed); suggestions come back from confirming the idea, and ideas and Surprise me are story actions; the cap env var is `story_monthly_limit` (4); themes and styles above the account's `plan_level` show as locked; phonics is prompt-only (graphemes up to the stage, the stage's own tricky words; reader highlighting and a printed phonics page are V2, [[v2-backlog]]); no `story-chat` record or AI-led turns.
+> **Changes in 3.0 (04/12/2026, after 011 merged):** V1 is built (speckit 011, PR #41). This PRD keeps product intent only; endpoints and shapes are in `specs/011-story-creation/` and `api/openapi/xano.yaml` in the app repo, flow and moderation rules in [[story-creation-flow]], child-facing words in `specs/011-story-creation/copy.md` (which wins over spec wording). Changes against 2.1: the draft and its conversation are created when the chat opens (not when the idea is confirmed); suggestions come back from confirming the idea, and ideas and Surprise me are story actions; the cap env var is `story_monthly_limit` (4); themes and styles above the account's `plan_level` show as locked; phonics is prompt-only (graphemes up to the stage, the stage's own tricky words; reader highlighting is in 012, §5c; a printed phonics page is V2, [[v2-backlog]]); no `story-chat` record or AI-led turns.
 
 > **Changes in 2.1 (24–26/11/2026, 011 scoping, Kyle; [[011-story-creation-micro-prd]]):**
 > - **Guided chat (Kyle, 24/11):** scripted steps with tap cards, idea first (idea, characters 1–3, theme, art style, optional phonics, summary; Kyle 26/11). The AI helps in three ways, none needing a draft: three story ideas, characters and a theme suggested from the idea (with an in-app name match; a shared name picks the most recent character) and a "Surprise me" quick story (then the summary). Records `story-ideas` and `story-suggest` in `data_models`. No AI-led turns in V1. **Server-written conversation log (Kyle, 26/11):** creating the draft also creates its conversation (story type); every story step appends an event (idea versions, AI ideas and suggestions, Surprise me picks, choices, moderation outcomes, Make my story); the app never writes it and resumes the chat from the log (display-only events). The idea is moderated when confirmed: `CONTENT_REJECTED` keeps the person at the idea step, `SAFEGUARDING_CONCERN` shows a safe message (no automatic parent alert, internal review); 3 refusals in 30 days → `flag_account` ([[log-story-chats-on-the-server-with-a-safeguarding-outcome]]). The context-aware chatbot becomes the ideas record.
@@ -71,6 +71,7 @@ This feature will:
 - **Limits, child-safe:** see §6a.
 - **Context-aware chatbot:** the system prompt comes from a `data_models` record and is filled with the household's context (§5a).
 - **Phonics focus (optional):** the user picks a scheme, phase and stage from suggestion cards (or skips it). The story text then favours the graphemes taught up to that stage and includes that stage's tricky words (§5c). It's a creative setting only: no tracking or assessment of a child's progress ([[v2-backlog]]).
+- **Language:** story text, ideas, suggestions and Surprise me are written in the English of the account's country (set at sign-up from the phone's region, changeable; unknown or non-English-speaking countries get British English). Changing the country affects new stories only ([[write-stories-in-the-english-of-the-account-country]]).
 - Starting from a character: the "Create a story with this character" action on the Characters screen opens the chat with that character already selected ([[PRD-Characters]]).
 
 ### Out-of-Scope (V1)
@@ -88,7 +89,7 @@ Guided chat with three AI helps (ideas, suggestions from the idea, Surprise me) 
 - **Live:** tables `phonics_scheme`, `phonics_scheme_phase`, `phonics_phase_stage`, `phonics_grapheme`, `phonics_exceptions` and their stage links; endpoints `GET /phonics/phonics_schemes` and `GET /phonics/phonics_schemes/{id}/stages`; functions `phonics_graphemes_up_to_stage` and `phonics_exceptions_up_to_stage` (and the per-stage versions).
 - **Selection:** by the user, through suggestion cards in the chat (stage cards only (Tomale Phonics is the only scheme), with plain-language labels such as "Phase 2: first sounds"). The chatbot may suggest it ("Would you like this story to practise some sounds?") but never chooses for the user. Skipping it leaves generation unchanged.
 - **Generation:** page_text appends the graphemes up to and including the stage and the stage's own tricky words to the story prompt (Kyle 02/12): use words built from these graphemes where possible, include these tricky words, keep sentences short. No automated decodability check in V1.
-- **Display:** the story detail shows the phonics focus (e.g. "Phase 3, week 2"); the reader shows nothing extra. The 011 cover page shows 'Sounds in this story'; the story detail gets it in 012.
+- **Display:** the story detail shows the phonics focus (e.g. "Phase 3, week 2"); after the text, a separate tagging step marks the words that use the stage's own graphemes (sound from the Tomale Phonics grapheme), and the reader can highlight them and the tricky words; existing phonics stories are backfilled ([[highlight-phonics-sounds-in-the-reader-from-a-tagging-call]]). The 011 cover page shows 'Sounds in this story'; the story detail gets it in 012.
 
 ## 6. Frontend Requirements
 - **Chat UI:** text bubbles and suggestion cards (themes, characters, art styles). Built with the kit (gluestack v5).

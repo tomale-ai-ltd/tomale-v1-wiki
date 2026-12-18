@@ -5,9 +5,9 @@ aliases:
   - Story Creation Flow
 project: tomale-rn-v1
 status: current
-version: 2.0
+version: 2.1
 date: 2026-07-20
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 related:
   - "order-fulfilment-flow-test-scripts"
@@ -37,6 +37,8 @@ flowchart TD
     E -->|blocked / flag_account / safeguarding / unrecognised| X["Blocked (content or safeguarding)"]
     F -->|text fails| R["rollback to Draft<br/>user can retry"]
     F --> G["7. Images<br/>one job per page and cover; completion check"]
+    F -.->|side stage, never gates Done| N["Narration<br/>one page-audio job per page on the image job queue, through the gateway"]
+    F -.->|phonics stories only, never gates Done| T["Sound tagging<br/>after the page text"]
     G --> H{"Done<br/>visible?"}
     H -->|Pass| J["visible to the child, orderable"]
     H -->|Parental Approval| W["hidden from the child until a parent approves<br/>not orderable"]
@@ -60,6 +62,7 @@ flowchart TD
 - **The idea is moderated at confirm** and only changes through that step, so every version is checked. Refused → `CONTENT_REJECTED` and a strike; a possible disclosure → `SAFEGUARDING_CONCERN`, the safe-message sheet and an internal review email (never the reason, never an automatic parent alert). Category override: self-harm, abuse or exploitation and child-safety categories are treated as safeguarding at the idea and Surprise me steps only (Kyle 04/12; page_text follows the model's enforcement). Surprise me never strikes.
 - **Make my story** checks, in order: email confirmed, the monthly cap (4 a calendar month, `test_mode` exempt, `ENTITLEMENT_LIMIT_REACHED` with `resets_at`; the story stays Draft), the setup (idea, 1–3 characters, theme, art style, plan level), then sets `generation_started_at`, logs the `make` event and moderates the idea and characters before any text is written. Calling it again on a story past Draft returns the current status.
 - **Phonics** is prompt-only: the stage's graphemes up to and including the stage plus the stage's own tricky words are appended to the prompt after moderation ([[add-phonics-focus-to-story-creation]]).
+- **Side stages never block Done:** narration (one page-audio job per page on the image job queue, through the gateway) and, for phonics stories, sound tagging after the page text. The completion check is unchanged; a story can be Done before every page is narrated or tagged, and backfill functions cover gaps ([[narrate-pages-in-the-background-without-holding-up-stories]], [[highlight-phonics-sounds-in-the-reader-from-a-tagging-call]]).
 - **Moderation fails closed:** an unrecognised outcome is Blocked; a provider failure stops generation.
 - **The conversation log** is written only by the server, one event per step (idea versions, AI ideas and suggestions, choices, outcomes, make), and rebuilds the chat on resume.
 - **Completion** only from In Queue with no images remaining and moderation Pass or Parental Approval, so a regeneration on a Done story can't complete it again.

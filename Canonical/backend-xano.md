@@ -3,9 +3,9 @@ type: living-doc
 title: backend-xano
 project: tomale-rn-v1
 status: current
-version: 1.3
+version: 1.4
 date: 2026-11-05
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 related:
   - "[[security-model]]"
@@ -34,7 +34,7 @@ How the Xano backend is organised, the conventions every change follows, and the
 
 | Folder | What lives there |
 |---|---|
-| `ai_pipeline/` | Story model, page text, moderation (story and name), image orchestration, claim/worker/executors for cover, page and character images, completion check. `create_tts_audio` is an unused prototype (OpenAI `gpt-4o-mini-tts`, uploads to GCS bucket `tomale-operations-1` with `$env.google_serviceAccountKey`); nothing calls it. Remove it with that env var and revoke the key in Google ([[use-no-service-account-keys-on-gcp]]) |
+| `ai_pipeline/` | Story model, page text, moderation (story and name), image orchestration, claim/worker/executors for cover, page and character images, completion check. |
 | `docgen/` | PDF jobs: orchestrator, claim, worker, cover and inner executors, Papermill calls, `reconcile_order_fulfilment` |
 | `ecommerce/` | Stripe customer, shared webhook ingest and complete functions |
 | `payments/` | `stripe_refund_order` |
@@ -121,8 +121,9 @@ Backend for Tomale, a children's personalised storybook app (iOS and Android). A
 - **AI rate limit:** 20 calls an hour per account across `story_ideas`, `story_surprise` and `story_suggest`, counted from `token_usage`.
 - **page_text order:** email check, cap, then `generate_story_page_text`: setup check → `generation_started_at` and the `make` event → moderation of the idea and characters → phonics line appended → text. Rollback clears `generation_started_at`.
 - **Moderation:** `moderation/check_idea` keeps the model's enforcement in the row but overrides it to `safeguarding_concern` when `categories_triggered` includes `self_harm`, `abuse_or_exploitation` or `child_safety_csam`. The override is idea and surprise only by choice (Kyle 04/12): page_text moderation follows the model's enforcement, since the idea already passed the override and only changes through `/idea`. A safeguarding story keeps no `blocked_reason` (only `moderation_flags.reason`) and is shown only to the creating profile as `{id, status, blocked_kind}`.
-- **Story visibility:** `stories/visible_story_ids` counts Done stories only, never deleted or safeguarding ones, so character story counts ignore drafts and refused ideas. Orders require Done (`STORY_NOT_READY`).
+- **Story visibility:** `stories/visible_story_ids` counts Done stories only, never deleted or safeguarding ones, so character story counts ignore drafts and refused ideas. Orders, reading progress (`POST /instant_stories/{id}/reading`) and favourites (`PATCH /instant_stories/{id}/flags`) require Done (`STORY_NOT_READY`, HTTP 400).
 - **Plan level:** `GET /auth/me` returns `user.plan_level` (integer, 0 if unset) and `user.subscription_active`; the app locks a theme or style when `item.plan_level > user.plan_level`.
+- **User files (storage):** every user file (pictures, page narration, print PDFs, parent uploads) lives in the private S3 bucket. Xano stores the S3 key, never a public URL, and reads return expiring CloudFront signed links (one hour; for print PDFs, a link valid for several days created at HPBC submission). Until the cut-over and M9, reads accept both a key and the old native URL. The gateway writes what it makes (pictures, and narration from the cut-over, returning the key instead of raw MP3); PDFs and parent uploads are written by Xano through one-off presigned upload links from the Lambda signer, so Xano holds no AWS keys ([[store-all-user-files-privately-with-signed-links]]).
 - **Approvals (M3 part B, 13/11):** `instant stories` has `approved_by_profile_id`, `approved_at`, `approval_rejected_at`; story reads derive `approval_state` (`none` / `awaiting` / `approved` / `rejected`). `user alerts` has `audience` (`all` default, `parents`, `profile`), `user_profiles_id`, `instant_stories_id`. `notifications/create_user_alert` takes explicit inputs (no `dblink`); `audience: "profile"` requires `user_profiles_id`, so callers fall back to `all` when a story has no profile. Env vars `app_url_scheme`, `approvals_url`, `resend_approvals_template`. Emails sent from pipelines (the approval email in `content_moderation_story_text`) sit inside a `try_catch` so they never fail the pipeline ([[m3-approvals-backend-prep-brief]]).
 
 ## 4. Pipelines

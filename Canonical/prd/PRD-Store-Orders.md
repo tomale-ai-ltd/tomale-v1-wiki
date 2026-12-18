@@ -3,9 +3,9 @@ type: prd
 title: PRD-Store-Orders
 project: tomale-rn-v1
 status: current
-version: 2.0
+version: 2.1
 date: 2026-04-14
-last_verified: 2026-10-29
+last_verified: 2026-12-18
 owner: vault
 features:
   - F-store
@@ -77,6 +77,7 @@ The Store feature enables users to purchase printed versions of their stories. O
 - **store_orders**: user, story, product, shipping, totals (`subtotal`, `shipping_amount` in pence), status, payment status, `submit_after`, `cancelled_at`, PDFs, `hpbc_order_id`, tracking.
 - **store_order_updates**: status history from HPBC callbacks (embedded in order detail).
 - **transactions**: payment and refund records (money only).
+- **Print PDFs** (cover and inner) are written to the private S3 bucket through a presigned upload link and stored as keys, never as public URLs ([[store-all-user-files-privately-with-signed-links]]).
 
 ## Endpoints (`app` group)
 `GET /products`, `GET /shipping_options`, `POST /store_orders`, `PATCH /store_orders/{id}` (Draft only), `GET /store_orders`, `GET /store_orders/{id}`, `POST /store_orders/{id}/cancel`, `GET /stripe/create_checkout_session`, `GET /stripe/check_order_paid`. Error codes: `STORY_AWAITING_APPROVAL`, `ORDER_NOT_PAYABLE`, `ORDER_NOT_CANCELLABLE` (all 400).
@@ -85,7 +86,7 @@ The Store feature enables users to purchase printed versions of their stories. O
 1. The app creates the order (Draft) and patches product, shipping and address; totals are derived on the server.
 2. `create_checkout_session` checks ownership, parental approval and order status, builds the Stripe session from Xano prices and checks Stripe's total.
 3. On payment, the Stripe webhook confirms the order, records the transaction, starts PDF generation and sets `submit_after` (+30 min).
-4. `hpbc_submit_due_orders` submits due orders to HPBC/Pureprint.
+4. `hpbc_submit_due_orders` submits due orders to HPBC/Pureprint. A signed link to the print PDFs, valid for several days, is created for that submission (HPBC may refetch on a retry or reprint), and no long-lived link is kept. New PDFs move to private storage at the cut-over or with M9; existing PDFs move in the M9 migration.
 5. HPBC callbacks move the order forward (Order Confirmed → In Production → Shipped, or Error) and store tracking.
 6. The app polls order detail; in-app alerts announce key changes.
 

@@ -3,9 +3,9 @@ type: prd
 title: PRD-Image-Pipeline
 project: tomale-rn-v1
 status: draft
-version: 0.2
+version: 0.3
 date: 2026-11-24
-last_verified: 2026-12-04
+last_verified: 2026-12-18
 owner: vault
 features:
   - F-story-generation
@@ -46,10 +46,10 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 ## 3. Scope
 
 **In:**
-- Cover, page and character-picture generation (the character picture is gated, §6 G3).
+- Cover, page and character-picture generation (character pictures, create and draw again, move before launch, straight after the pages-and-covers cut-over, subject to the §6 G3 light check; [[IP-18-character-pictures-on-gateway]]).
 - The prompt compiler.
 - The gateway, queue and callback.
-- S3, CloudFront and URL signing.
+- S3, CloudFront and URL signing, for all user files: pictures, narration, print PDFs and parent uploads (§5). Narration, new PDFs and new uploads are part of the cut-over.
 - Output moderation.
 - The golden set and evaluation harness.
 - Terraform, observability and runbooks.
@@ -84,14 +84,19 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 | C1 | Reference images | Nice | Generated portraits only | Eval |
 | C2 | Multi-character consistency across images | Nice | Same references for every page | Eval |
 | C3 | Speed | Nice | G3 | Load test |
-| C4 | Character pictures through the same pipeline | Nice | Gateway edit mode, after its own eval | G3 gate |
+| C4 | Character pictures through the same pipeline | Must (pre-launch, subject to G3) | Gateway edit mode, after the G3 light check; new portraits stored privately in S3 under `portraits/`; a draw-again reference is optional and must be a generated picture | G3 gate |
 | C5 | Demand-based scaling | Nice | Cloud Run autoscaling under Cloud Tasks caps | Load test |
 | C6 | Swappable models | Nice | Provider adapters keyed by `model_settings.provider` and `model` | Switch test |
 
 ## 5. Contract (unchanged for the app)
 
 - `image_jobs` stays the interface. The only additions are status `dispatched`, and a storage key on the target record next to the native image field.
-- New images live only in private S3 from cut-over: Xano stores the key and returns 1-hour CloudFront signed URLs, reading both cases (S3 key → sign; otherwise the native URL) until M9 migrates older images. The app refreshes expired links ([[serve-signed-image-urls-from-cut-over]]).
+- New images live only in private S3 from cut-over: Xano stores the key and returns 1-hour CloudFront signed URLs, reading both cases (S3 key → sign; otherwise the native URL). Older images are not migrated (test data); the dual read stays ([[merge-session-a-and-cut-over-and-drop-the-image-migration]]). The app refreshes expired links ([[serve-signed-image-urls-from-cut-over]]).
+- **All user files follow the same rule** ([[store-all-user-files-privately-with-signed-links]]), in scope at the cut-over:
+  - Narration under `audio/`: the gateway writes the MP3 to S3 and returns the key; Xano stores it; reads sign `audio`. Per-story word audio (`instant_story_word_audio`, one clip per tappable word in phonics stories) is user content and goes under `audio/` with narration.
+  - Print PDFs: signed for several days at HPBC submission, never stored as a long link.
+  - Parent uploads: written through presigned upload links from the Lambda signer.
+  - Existing files other than images (narration, PDFs, uploads) move in the M9 migration.
 - `data_models` records select the provider. One default per type; an OpenAI record stays as the fallback.
 
 ## 6. Gates (acceptance)
@@ -99,7 +104,7 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 - **G0 child-image policy:** under 2% child-filter blocks over 50 chibi child pages on `eu`, else escalate (allowlisting, fallback, Option B) ([[IP-02-child-image-policy-spike]]).
 - **G1 quality:** the chosen model and settings score at least the baseline on blind human consistency, have a bleed rate no worse than baseline, and ([[IP-07-model-bake-off]]). **Passed conditionally 02/12 (Kyle)** with `gemini-flash-eu-styled` (styled portraits by image-to-image from the master, style text first). Conditions: stray-text and extra-limb check before parents see images ([[IP-09-gateway-and-worker]]); Pastel chalk prompt tweak checked in shadow mode ([[IP-11-shadow-mode]]); style gap 0.54 accepted against the 0.5 rule; the 90% VLM attribute threshold dropped.
 - **G2 live:** book p95 under 3 minutes at 20 concurrent books, no lost or duplicate jobs, chaos tests converge, no high security findings, printed proof approved, rollback drilled in under 5 minutes.
-- **G3 character pictures:** the same eval on portraits before the character executor moves.
+- **G3 character pictures (light check):** the eval harness makes Gemini and OpenAI portraits for the golden-set characters (create from the JSON description, plus a few draw-again instructions) and Kyle blind-rates them in one sitting. If Gemini portraits are clearly worse, character pictures stay on OpenAI for launch.
 
 ## 7. Assumptions
 
@@ -120,7 +125,7 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 | Nano Banana 2.1 is global-only | Stay on `eu` until the DPIA accepts global or an EU endpoint appears |
 | Credit expiry 30/06/2027 | Cost per job tracked; May 2027 cost bake-off |
 | Xano limits (signing, async) | Signing in Lambda; idempotent webhook; contract tests first |
-| Holidays shorten the calendar | Bake-off and infrastructure done before 19/12; cut-over by 13/01 |
+| Holidays shorten the calendar | Bake-off and infrastructure done before 19/12; cut-over in Session A before 22/12 |
 
 ## 9. Decisions (proposed 24/11)
 
@@ -137,6 +142,7 @@ It must be live **before the late-January 2027 launch** (Kyle, 24/11), built in 
 - [[measure-character-consistency-with-a-vlm-judge-and-blind-ratings]]
 - [[build-image-infrastructure-in-a-cursor-terraform-repo]]
 - [[defer-self-hosted-image-models-until-after-launch]]
+- [[move-character-pictures-to-the-gateway-before-launch]]
 
 ## 10. Open questions
 
