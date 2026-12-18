@@ -134,12 +134,7 @@ Audit (Claude, 18/12, mirror 6c69114): the only "missing image" test is the imag
 Also (Kyle 18/12, option A): `story_completion_check` requires a cover (`cover_image` or `cover_image_s3_key`) before Done, because the gateway no longer guarantees the cover lands first. A terminally failed cover then leaves the story In Queue, the same as a failed page (open point below).
 
 ## A9: signed reads
-```
-1. Create function media/sign_keys. Input: text[] keys (0–50). Returns an object {key: url}. Empty input → {}. Signs with $env.xano_to_signer_hmac exactly as test/signer_spike. On any failure return {} and log only {status, key_count} (never a URL). Request history off.
-2. Everywhere the app or print reads a page image or a story cover, use the S3 key first: url = signed[key] if the record has an S3 key, else the existing native URL (older stories keep working until M9). One sign_keys call per request (collect all keys first, max 50; for more, call in chunks of 50).
-   At least: GET /instant_stories/{id} (cover + every page), GET /instant_stories (list covers), and the docgen PDF functions (cover and inner pages). List every endpoint and function that reads image.url or cover_image.url and say which you changed.
-3. Character pictures are unchanged (they stay on Xano storage until IP-18).
-```
+Drafted by Claude 18/12: see `xano-drafts/README.md` for the files, the audit (what changed and what deliberately didn't) and the order. New `media/sign_keys` (chunks of 50, never throws, returns `{key: url}`); `GET /instant_stories/{id}`, `GET /instant_stories`, `PATCH /instant_stories/{id}` and the two Papermill PDF functions use the signed URL when the record has an S3 key, otherwise the Xano URL. Response shapes are unchanged. Character pictures unchanged until IP-18.
 
 ## A10: test dispatch (for shadow testing before Session B)
 ```
