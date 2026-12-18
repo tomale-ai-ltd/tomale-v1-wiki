@@ -130,11 +130,8 @@ Create an API endpoint in the webhooks group: POST /image_jobs/result. No auth (
 Then tell Claude the full URL of this endpoint: the gateway's dev `callback_url` is switched from the dev test receiver to it (a small gateway PR, Cursor).
 
 ## A8: count S3 keys as images
-```
-Wherever a page counts as "has an image" or "missing an image", treat image_s3_key as an image too:
-- executor_page_image's images_remaining recount, story_completion_check, and any other place that tests instant_story_pages.image == null or instant_stories.cover_image == null.
-List every place you changed.
-```
+Audit (Claude, 18/12, mirror 6c69114): the only "missing image" test is the images_remaining recount in `ai pipeline/executor_page_image` (line ~491). `story_completion_check` reads images_remaining only. A7 already counts S3 keys. Change that one where clause to also require `image_s3_key == null`, so a story that mixes gateway and OpenAI pages still completes. Image URLs for display and PDFs are A9.
+Also (Kyle 18/12, option A): `story_completion_check` requires a cover (`cover_image` or `cover_image_s3_key`) before Done, because the gateway no longer guarantees the cover lands first. A terminally failed cover then leaves the story In Queue, the same as a failed page (open point below).
 
 ## A9: signed reads
 ```
@@ -180,5 +177,6 @@ Then the full `_tests` regression (all folders) green.
 
 ## Open points for Session A
 - Papermill fetch timing vs 1-hour signed URLs (A0 check).
+- **Before launch:** a story whose page or cover ends `error_terminal` stays "In Queue" for ever. Needs a failed story state, a parent alert and possibly a refund (own small piece of work).
 - What happens to a story today when one page ends `error_terminal` (does it ever leave "In Queue"?). Not changed here; note it for Session B.
 - Character pictures move to the gateway after cut-over ([[move-character-pictures-to-the-gateway-before-launch]]); until then reference images are Xano `/vault/` URLs, which the worker follows one redirect for.
