@@ -205,7 +205,7 @@
   "actual_days": 9.7,
   "finished": null,
   "estimate_assumed": false,
-  "note": "Gateway 004 live in dev and prod, 005 live in dev (first clean golden book 17/12); Xano Session A: A0–A8 built 18/12, next A9 signed reads, test dispatch, Postman folder 10, end to end and the switch-on (about 22/12); G2 launch gate by about 13/01; character pictures (IP-18) pre-launch"
+  "note": "Gateway 004 live in dev and prod, 005 live in dev (first clean golden book 17/12); Xano Session A: A0–A9 and the A10 test function published 18/12, worker rate-limit fix in review (PR #38), next the test dispatch, Postman folder 10, end to end and the switch-on (about 22/12); G2 launch gate by about 13/01; character pictures (IP-18) pre-launch"
  },
  {
   "order": 17,

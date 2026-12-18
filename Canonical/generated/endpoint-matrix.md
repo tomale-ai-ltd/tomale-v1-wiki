@@ -8,7 +8,7 @@ owner: generated
 
 # Endpoint matrix (generated)
 
-Generated from the Xano mirror `tomale-xano` at commit c34ce21 2026-12-18 00:55 by `Project/Automation/generate-endpoint-matrix.py`. Do not edit: it is rewritten on every pipeline run. It is only as fresh as the last mirror pull. Scope is inferred from the code (`auth`, `$auth.id`, `active_profile`, `PARENT_PROFILE_REQUIRED`) and is not a substitute for reading the endpoint. Rules: [[security-model]] §1–2.
+Generated from the Xano mirror `tomale-xano` at commit e9911de 2026-12-18 16:25 by `Project/Automation/generate-endpoint-matrix.py`. Do not edit: it is rewritten on every pipeline run. It is only as fresh as the last mirror pull. Scope is inferred from the code (`auth`, `$auth.id`, `active_profile`, `PARENT_PROFILE_REQUIRED`) and is not a substitute for reading the endpoint. Rules: [[security-model]] §1–2.
 
 **73 `app` endpoints** reachable, 1 disabled, 5 `webhooks`.
 
@@ -90,6 +90,6 @@ Generated from the Xano mirror `tomale-xano` at commit c34ce21 2026-12-18 00:55 
 | `app` | POST | `/utilities/upload_image` | users | Disabled |  |
 | `webhooks` | POST | `/hpbc/webhook_statusCallbackUrl` | none | Webhook (verified in stack) | history 100 |
 | `webhooks` | POST | `/hpbc/webhook_statusCallbackUrl_Error` | none | Webhook (verified in stack) | history 100 |
-| `webhooks` | POST | `/image_jobs/result` | none | Webhook (verified in stack) | history 0; 13× hidden fields off |
+| `webhooks` | POST | `/image_jobs/result` | none | Webhook (verified in stack) | history 0 |
 | `webhooks` | POST | `/stripe/webhook_payment_confirmation` | none | Webhook (verified in stack) | history 1000; 6× hidden fields off |
 | `webhooks` | POST | `/test/callback_verify` | none | Webhook (verified in stack) | history 0 |
