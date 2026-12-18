@@ -2,7 +2,7 @@
 type: decision
 title: launch-with-a-creator-trial-only-and-pay-influencers-on-store-proceeds
 project: tomale-rn-v1
-status: proposed
+status: accepted
 date: 2026-12-11
 related:
   - "[[PRD-Subscription-Entitlement-System]]"
